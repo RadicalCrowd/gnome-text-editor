@@ -48,6 +48,14 @@ libgtksourceview_dep = dependency('gtksourceview-5', version: gtksourceview_req)
 libadwaita_dep = dependency('libadwaita-1', version: adwaita_req)
 spelling_dep = dependency('libspelling-1', version: spelling_req)
 
+cmark_dep = dependency('libcmark-gfm',
+                       required: get_option('markdown_preview'),
+                       fallback: ['cmark-gfm', 'cmark_gfm_dep'])
+webkit_dep = dependency('webkitgtk-6.0',
+                        version: '>= 2.44',
+                        required: get_option('markdown_preview'))
+have_markdown = cmark_dep.found() and webkit_dep.found()
+
 # Specify minimum library versions
 glib_major = glib_req_version.split('.')[0].to_int()
 glib_minor = glib_req_version.split('.')[1].to_int()
@@ -82,6 +90,7 @@ config_h.set_quoted('PACKAGE_ICON_NAME', app_id)
 config_h.set_quoted('PACKAGE_NAME', 'Text Editor')
 config_h.set_quoted('PACKAGE_DATADIR', join_paths(get_option('prefix'), get_option('datadir'), 'gnome-text-editor'))
 config_h.set10('DEVELOPMENT_BUILD', get_option('development'))
+config_h.set10('HAVE_MARKDOWN_PREVIEW', have_markdown)
 
 global_c_args = [
   '-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_@0@_@1@'.format(glib_major, glib_minor),
@@ -169,6 +178,7 @@ subdir('data')
 subdir('src')
 subdir('help')
 subdir('po')
+subdir('tests')
 
 configure_file(
          output: 'config.h',

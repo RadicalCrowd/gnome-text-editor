@@ -66,10 +66,26 @@ editor_deps = [
   spelling_dep,
 ]
 
-editor_sources += gnome.compile_resources('editor-resources',
+if have_markdown
+  editor_sources += [
+    'editor-markdown-render.c',
+    'editor-markdown-view.c',
+  ]
+  editor_deps += [
+    cmark_dep,
+    webkit_dep,
+  ]
+else
+  editor_sources += [
+    'editor-markdown-stub.c',
+  ]
+endif
+
+editor_resources = gnome.compile_resources('editor-resources',
   'org.gnome.TextEditor.gresource.xml',
   c_name: 'editor'
 )
+editor_sources += editor_resources
 
 editor_enums_headers = [
   'editor-search-bar-private.h',

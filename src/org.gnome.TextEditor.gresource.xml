@@ -23,6 +23,8 @@
   <gresource prefix="/org/gnome/TextEditor">
     <file>style.css</file>
     <file preprocess="xml-stripblanks">shortcuts-dialog.ui</file>
+    <file>markdown-preview.css</file>
+    <file>markdown-preview.html</file>
   </gresource>
   <gresource prefix="/plugins/modelines">
     <file alias="language-mappings">modelines/language-mappings</file>

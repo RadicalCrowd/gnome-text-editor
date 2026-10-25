@@ -1,0 +1,158 @@
+:root {
+  --window-bg-color: #ffffff;
+  --window-fg-color: #2e3436;
+  --accent-bg-color: #3584e4;
+  --card-bg-color: #f6f8fa;
+  --border-color: rgba(0, 0, 0, 0.15);
+}
+
+body.markdown-body {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 28px;
+  background-color: var(--window-bg-color);
+  color: var(--window-fg-color);
+  font-family: system-ui, -apple-system, Cantarell, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  word-wrap: break-word;
+}
+
+body.markdown-body * {
+  box-sizing: border-box;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--window-fg-color);
+}
+
+h1:first-child, h2:first-child, h3:first-child {
+  margin-top: 0;
+}
+
+h1 {
+  font-size: 2em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border-color);
+}
+
+h2 {
+  font-size: 1.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border-color);
+}
+
+h3 {
+  font-size: 1.25em;
+}
+
+h4 {
+  font-size: 1em;
+}
+
+p, blockquote, ul, ol, dl, table, pre {
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+a {
+  color: var(--accent-bg-color);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code {
+  padding: 0.2em 0.4em;
+  margin: 0;
+  font-size: 85%;
+  background-color: var(--card-bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-family: monospace, monospace;
+}
+
+pre {
+  padding: 14px;
+  overflow: auto;
+  font-size: 85%;
+  line-height: 1.45;
+  background-color: var(--card-bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+pre code {
+  padding: 0;
+  margin: 0;
+  font-size: 100%;
+  word-break: normal;
+  white-space: pre;
+  background: transparent;
+  border: 0;
+}
+
+blockquote {
+  padding: 0 1em;
+  color: var(--window-fg-color);
+  opacity: 0.85;
+  border-left: 4px solid var(--accent-bg-color);
+  margin-left: 0;
+  margin-right: 0;
+}
+
+table {
+  border-spacing: 0;
+  border-collapse: collapse;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+}
+
+table th, table td {
+  padding: 8px 14px;
+  border: 1px solid var(--border-color);
+}
+
+table th {
+  font-weight: 600;
+  background-color: var(--card-bg-color);
+}
+
+table tr:nth-child(2n) {
+  background-color: rgba(127, 127, 127, 0.04);
+}
+
+hr {
+  height: 1px;
+  padding: 0;
+  margin: 24px 0;
+  background-color: var(--border-color);
+  border: 0;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+ul, ol {
+  padding-left: 2em;
+}
+
+li + li {
+  margin-top: 0.25em;
+}
+
+input[type="checkbox"] {
+  margin-right: 0.5em;
+  vertical-align: middle;
+}
