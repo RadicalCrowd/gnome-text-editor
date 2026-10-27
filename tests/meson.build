@@ -1,3 +1,17 @@
+test_view_mode = executable('test-view-mode', [
+    'test-view-mode.c',
+  ],
+  include_directories: [
+    include_directories('..'),
+    include_directories('../src'),
+  ],
+  dependencies: [
+    libglib_dep,
+  ],
+)
+
+test('test-view-mode', test_view_mode)
+
 if have_markdown
   test_markdown_render = executable('test-markdown-render', [
       'test-markdown-render.c',

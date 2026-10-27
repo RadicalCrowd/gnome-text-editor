@@ -64,6 +64,7 @@ struct _EditorDocument
   GtkSourceNewlineType          newline_type;
   guint                         busy_count;
   gdouble                       busy_progress;
+  guint                         change_count;
 
   guint                         loading : 1;
   guint                         readonly : 1;
@@ -313,6 +314,7 @@ editor_document_load_notify_completed_cb (EditorDocument *self,
   g_assert (G_IS_TASK (task));
 
   self->loading = FALSE;
+  self->change_count++;
 
   if (self->statistics != NULL)
     editor_document_statistics_reload (self->statistics);
@@ -363,6 +365,8 @@ editor_document_changed (GtkTextBuffer *buffer)
 
   if (!self->loading)
     {
+      self->change_count++;
+
       /* Track separately from :modified for drafts */
       self->needs_autosave = TRUE;
 
@@ -2664,4 +2668,12 @@ _editor_document_restore_insert_mark (EditorDocument *self)
   gtk_text_buffer_move_mark (GTK_TEXT_BUFFER (self),
                              gtk_text_buffer_get_selection_bound (GTK_TEXT_BUFFER (self)),
                              &iter);
+}
+
+guint
+_editor_document_get_change_count (EditorDocument *self)
+{
+  g_return_val_if_fail (EDITOR_IS_DOCUMENT (self), 0);
+
+  return self->change_count;
 }

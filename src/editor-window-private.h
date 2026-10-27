@@ -59,6 +59,7 @@ struct _EditorWindow
   EditorFolderPanel    *folder_panel;
   AdwOverlaySplitView  *folder_split_view;
   GtkToggleButton      *folder_sidebar_button;
+  GtkButton            *preview_button;
 
   /* Borrowed References */
   EditorPage           *visible_page;

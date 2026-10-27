@@ -267,6 +267,14 @@
                 </child>
               </object>
             </child>
+            <child type="end">
+              <object class="GtkButton" id="preview_button">
+                <property name="action-name">page.toggle-preview</property>
+                <property name="icon-name">view-reveal-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Preview (Ctrl+E)</property>
+                <property name="visible">false</property>
+              </object>
+            </child>
           </object>
         </child>
         <child type="tab_bar">

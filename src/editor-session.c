@@ -1458,6 +1458,7 @@ editor_session_open (EditorSession           *self,
     _editor_document_set_draft_id (document, draft_id);
 
   page = editor_page_new_for_document (document);
+  _editor_page_request_default_view (page);
   editor_session_add_page (self, window, page);
 
   if (remove)
@@ -1754,6 +1755,8 @@ editor_session_restore_v1_pages (EditorSession *self,
         _editor_document_set_encoding (document, encoding);
 
       epage = editor_page_new_for_document (document);
+      if (file != NULL)
+        _editor_page_request_default_view (epage);
       editor_session_add_page (self, window, epage);
 
       _editor_document_load_async (document,

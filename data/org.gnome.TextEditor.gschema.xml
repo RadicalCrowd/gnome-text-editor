@@ -118,6 +118,11 @@
       <summary>Restore session</summary>
       <description>When Text Editor is running, restore the previous session.</description>
     </key>
+    <key name="open-markdown-in-preview" type="b">
+      <default>true</default>
+      <summary>Open Markdown in Preview</summary>
+      <description>When enabled, Markdown files open in rendered Preview mode. Use Ctrl+E to switch to editing.</description>
+    </key>
     <key name="recolor-window" type="b">
       <default>true</default>
       <summary>Recolor Window</summary>

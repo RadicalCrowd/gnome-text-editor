@@ -18,36 +18,61 @@
                 <property name="vexpand">true</property>
                 <signal name="get-child-position" handler="get_child_position_cb"/>
                 <child>
-                  <object class="GtkBox">
-                    <property name="orientation">horizontal</property>
+                  <object class="GtkStack" id="view_stack">
+                    <property name="transition-type">none</property>
+                    <property name="hexpand">true</property>
+                    <property name="vexpand">true</property>
+                    <property name="hhomogeneous">true</property>
+                    <property name="vhomogeneous">true</property>
                     <child>
-                      <object class="GtkScrolledWindow" id="scroller">
-                        <property name="hexpand">true</property>
-                        <property name="vexpand">true</property>
-                        <child>
-                          <object class="EditorSourceView" id="view">
-                            <style>
-                              <class name="editor"/>
-                            </style>
-                            <signal name="notify::font-scale" handler="font_scale_changed_cb" swapped="true"/>
-                            <property name="auto-indent">true</property>
-                            <property name="top-margin">12</property>
-                            <property name="bottom-margin">12</property>
-                            <property name="left-margin">12</property>
-                            <property name="right-margin">12</property>
-                            <property name="monospace">true</property>
-                            <property name="smart-backspace">true</property>
-                            <property name="smart-home-end">before</property>
-                            <property name="input-hints">word-completion</property>
+                      <object class="GtkStackPage">
+                        <property name="name">edit</property>
+                        <property name="child">
+                          <object class="GtkBox">
+                            <property name="orientation">horizontal</property>
+                            <child>
+                              <object class="GtkScrolledWindow" id="scroller">
+                                <property name="hexpand">true</property>
+                                <property name="vexpand">true</property>
+                                <child>
+                                  <object class="EditorSourceView" id="view">
+                                    <style>
+                                      <class name="editor"/>
+                                    </style>
+                                    <signal name="notify::font-scale" handler="font_scale_changed_cb" swapped="true"/>
+                                    <property name="auto-indent">true</property>
+                                    <property name="top-margin">12</property>
+                                    <property name="bottom-margin">12</property>
+                                    <property name="left-margin">12</property>
+                                    <property name="right-margin">12</property>
+                                    <property name="monospace">true</property>
+                                    <property name="smart-backspace">true</property>
+                                    <property name="smart-home-end">before</property>
+                                    <property name="input-hints">word-completion</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="EditorSourceMap" id="map">
+                                <property name="hexpand">false</property>
+                                <property name="visible">false</property>
+                                <property name="view">view</property>
+                              </object>
+                            </child>
                           </object>
-                        </child>
+                        </property>
                       </object>
                     </child>
                     <child>
-                      <object class="EditorSourceMap" id="map">
-                        <property name="hexpand">false</property>
-                        <property name="visible">false</property>
-                        <property name="view">view</property>
+                      <object class="GtkStackPage">
+                        <property name="name">preview</property>
+                        <property name="child">
+                          <object class="EditorMarkdownView" id="markdown_view">
+                            <property name="hexpand">true</property>
+                            <property name="vexpand">true</property>
+                          </object>
+                        </property>
                       </object>
                     </child>
                   </object>

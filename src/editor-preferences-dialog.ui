@@ -218,6 +218,14 @@
                 <property name="active" bind-source="clear_history_group" bind-property="sensitive" bind-flags="sync-create|bidirectional"/>
               </object>
             </child>
+            <child>
+              <object class="EditorPreferencesSwitch" id="markdown_preview_switch">
+                <property name="title" translatable="yes">Open _Markdown in Preview by default</property>
+                <property name="use-underline">true</property>
+                <property name="subtitle" translatable="yes">Show rendered Markdown first. Press Ctrl+E to edit</property>
+                <property name="schema-key">open-markdown-in-preview</property>
+              </object>
+            </child>
           </object>
         </child>
         <child>

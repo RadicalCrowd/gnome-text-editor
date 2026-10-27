@@ -236,6 +236,19 @@ on_style_changed (EditorMarkdownView *self)
     self->dirty = TRUE;
 }
 
+static gboolean
+editor_markdown_view_grab_focus (GtkWidget *widget)
+{
+  EditorMarkdownView *self = (EditorMarkdownView *)widget;
+
+  g_return_val_if_fail (EDITOR_IS_MARKDOWN_VIEW (self), FALSE);
+
+  if (self->web_view != NULL)
+    return gtk_widget_grab_focus (self->web_view);
+
+  return FALSE;
+}
+
 static void
 editor_markdown_view_map (GtkWidget *widget)
 {
@@ -318,6 +331,7 @@ editor_markdown_view_class_init (EditorMarkdownViewClass *klass)
   object_class->set_property = editor_markdown_view_set_property;
 
   widget_class->map = editor_markdown_view_map;
+  widget_class->grab_focus = editor_markdown_view_grab_focus;
 
   gtk_widget_class_set_layout_manager_type (widget_class, GTK_TYPE_BIN_LAYOUT);
 
@@ -355,6 +369,7 @@ editor_markdown_view_init (EditorMarkdownView *self)
   AdwStyleManager *sm;
 
   self->dirty = TRUE;
+  gtk_widget_set_focusable (GTK_WIDGET (self), TRUE);
 
   sm = adw_style_manager_get_default ();
   g_signal_connect_object (sm, "notify::dark",

@@ -29,12 +29,14 @@
 #include "editor-application-private.h"
 #include "editor-document-private.h"
 #include "editor-info-bar-private.h"
+#include "editor-markdown-view.h"
 #include "editor-page-private.h"
 #include "editor-sidebar-model-private.h"
 #include "editor-session-private.h"
 #include "editor-source-map.h"
 #include "editor-source-view.h"
 #include "editor-utils-private.h"
+#include "editor-view-mode.h"
 #include "editor-window-private.h"
 
 #define HIDE_POSITION_DELAY_SECONDS 1
@@ -42,12 +44,14 @@
 enum {
   PROP_0,
   PROP_BUSY,
+  PROP_CAN_PREVIEW,
   PROP_CAN_SAVE,
   PROP_DOCUMENT,
   PROP_INDICATOR,
   PROP_IS_MODIFIED,
   PROP_LANGUAGE_NAME,
   PROP_POSITION_LABEL,
+  PROP_PREVIEW_MODE,
   PROP_SETTINGS,
   PROP_SUBTITLE,
   PROP_TITLE,
@@ -59,6 +63,8 @@ G_DEFINE_TYPE (EditorPage, editor_page, GTK_TYPE_WIDGET)
 
 static GParamSpec *properties [N_PROPS];
 static GSettings *app_settings;
+
+static gboolean editor_page_grab_focus_widget (GtkWidget *widget);
 
 static gboolean
 editor_page_hide_position_cb (gpointer data)
@@ -212,6 +218,26 @@ editor_page_document_notify_loading_cb (EditorPage     *self,
     {
       GtkTextIter iter;
 
+      if (self->default_view_pending)
+        {
+          gboolean pref_enabled = g_settings_get_boolean (app_settings, "open-markdown-in-preview");
+          gboolean has_file = (editor_document_get_file (document) != NULL);
+          gboolean is_markdown = _editor_page_get_can_preview (self);
+          gboolean preview_available = editor_markdown_view_is_available ();
+
+          self->default_view_pending = FALSE;
+
+          if (editor_view_mode_should_open_preview (preview_available,
+                                                    is_markdown,
+                                                    has_file,
+                                                    pref_enabled,
+                                                    self->user_chose_mode))
+            {
+              _editor_page_set_preview_mode (self, TRUE);
+              return;
+            }
+        }
+
       /* Scroll to the cursor position, which may have moved
        * on very slow loading (large documents).
        */
@@ -300,6 +326,9 @@ editor_page_document_cursor_jumped_cb (EditorPage     *self,
   g_assert (EDITOR_IS_PAGE (self));
   g_assert (EDITOR_IS_DOCUMENT (document));
 
+  if (self->preview_mode)
+    return;
+
   if (g_settings_get_boolean (app_settings, "show-line-numbers"))
     {
       g_object_set_data (G_OBJECT (self->position_label),
@@ -337,6 +366,10 @@ editor_page_document_notify_language_cb (EditorPage     *self,
   editor_page_set_settings (self, settings);
 
   g_object_notify_by_pspec (G_OBJECT (self), properties [PROP_LANGUAGE_NAME]);
+  g_object_notify_by_pspec (G_OBJECT (self), properties [PROP_CAN_PREVIEW]);
+
+  if (self->preview_mode && !_editor_page_get_can_preview (self))
+    _editor_page_set_preview_mode (self, FALSE);
 }
 
 static void
@@ -786,6 +819,10 @@ editor_page_get_property (GObject    *object,
       g_value_set_boolean (value, editor_page_get_busy (self));
       break;
 
+    case PROP_CAN_PREVIEW:
+      g_value_set_boolean (value, _editor_page_get_can_preview (self));
+      break;
+
     case PROP_CAN_SAVE:
       g_value_set_boolean (value, editor_page_get_can_save (self));
       break;
@@ -816,6 +853,10 @@ editor_page_get_property (GObject    *object,
 
     case PROP_POSITION_LABEL:
       g_value_take_string (value, editor_page_dup_position_label (self));
+      break;
+
+    case PROP_PREVIEW_MODE:
+      g_value_set_boolean (value, _editor_page_get_preview_mode (self));
       break;
 
     case PROP_SETTINGS:
@@ -866,6 +907,13 @@ editor_page_class_init (EditorPageClass *klass)
     g_param_spec_boolean ("busy",
                           "Busy",
                           "If the page is busy",
+                          FALSE,
+                          (G_PARAM_READABLE | G_PARAM_STATIC_STRINGS));
+
+  properties [PROP_CAN_PREVIEW] =
+    g_param_spec_boolean ("can-preview",
+                          "Can Preview",
+                          "Whether the page can preview markdown",
                           FALSE,
                           (G_PARAM_READABLE | G_PARAM_STATIC_STRINGS));
 
@@ -925,6 +973,13 @@ editor_page_class_init (EditorPageClass *klass)
                          NULL,
                          (G_PARAM_READABLE | G_PARAM_STATIC_STRINGS));
 
+  properties [PROP_PREVIEW_MODE] =
+    g_param_spec_boolean ("preview-mode",
+                          "Preview Mode",
+                          "Whether preview mode is active",
+                          FALSE,
+                          (G_PARAM_READABLE | G_PARAM_STATIC_STRINGS));
+
   properties [PROP_SETTINGS] =
     g_param_spec_object ("settings",
                          "Settings",
@@ -943,6 +998,7 @@ editor_page_class_init (EditorPageClass *klass)
 
   _editor_page_class_actions_init (klass);
 
+  widget_class->grab_focus = editor_page_grab_focus_widget;
   gtk_widget_class_set_layout_manager_type (widget_class, GTK_TYPE_BIN_LAYOUT);
   gtk_widget_class_set_css_name (widget_class, "page");
   gtk_widget_class_set_template_from_resource (widget_class, "/org/gnome/TextEditor/ui/editor-page.ui");
@@ -951,6 +1007,7 @@ editor_page_class_init (EditorPageClass *klass)
   gtk_widget_class_bind_template_child (widget_class, EditorPage, goto_line_entry);
   gtk_widget_class_bind_template_child (widget_class, EditorPage, infobar);
   gtk_widget_class_bind_template_child (widget_class, EditorPage, map);
+  gtk_widget_class_bind_template_child (widget_class, EditorPage, markdown_view);
   gtk_widget_class_bind_template_child (widget_class, EditorPage, overlay);
   gtk_widget_class_bind_template_child (widget_class, EditorPage, position_label);
   gtk_widget_class_bind_template_child (widget_class, EditorPage, progress_bar);
@@ -959,6 +1016,7 @@ editor_page_class_init (EditorPageClass *klass)
   gtk_widget_class_bind_template_child (widget_class, EditorPage, search_revealer);
   gtk_widget_class_bind_template_child (widget_class, EditorPage, toolbar_view);
   gtk_widget_class_bind_template_child (widget_class, EditorPage, view);
+  gtk_widget_class_bind_template_child (widget_class, EditorPage, view_stack);
   gtk_widget_class_bind_template_callback (widget_class, get_child_position_cb);
   gtk_widget_class_bind_template_callback (widget_class, goto_line_entry_activate_cb);
   gtk_widget_class_bind_template_callback (widget_class, font_scale_changed_cb);
@@ -967,6 +1025,7 @@ editor_page_class_init (EditorPageClass *klass)
   gtk_widget_class_add_binding_action (widget_class, GDK_KEY_i, GDK_CONTROL_MASK, "page.show-goto-line", NULL);
 
   g_type_ensure (EDITOR_TYPE_INFO_BAR);
+  g_type_ensure (EDITOR_TYPE_MARKDOWN_VIEW);
   g_type_ensure (EDITOR_TYPE_POSITION_LABEL);
   g_type_ensure (EDITOR_TYPE_SEARCH_BAR);
   g_type_ensure (EDITOR_TYPE_SOURCE_MAP);
@@ -982,6 +1041,7 @@ editor_page_init (EditorPage *self)
     app_settings = g_settings_new ("org.gnome.TextEditor");
 
   self->cancellable = g_cancellable_new ();
+  self->preview_rendered_change_count = G_MAXUINT;
 
   gtk_widget_init_template (GTK_WIDGET (self));
 
@@ -1538,6 +1598,9 @@ _editor_page_set_search_visible (EditorPage          *self,
 {
   g_return_if_fail (EDITOR_IS_PAGE (self));
 
+  if (search_visible && self->preview_mode)
+    _editor_page_set_preview_mode (self, FALSE);
+
   if (search_visible == _editor_page_get_search_visible (self))
     return;
 
@@ -1738,13 +1801,30 @@ _editor_page_discard_changes (EditorPage *self)
   _editor_page_discard_changes_async (self, TRUE, NULL, NULL, NULL);
 }
 
+static gboolean
+editor_page_grab_focus_widget (GtkWidget *widget)
+{
+  EditorPage *self = (EditorPage *)widget;
+
+  g_return_val_if_fail (EDITOR_IS_PAGE (self), FALSE);
+
+  if (self->preview_mode && self->markdown_view != NULL)
+    return gtk_widget_grab_focus (GTK_WIDGET (self->markdown_view));
+
+  return gtk_widget_grab_focus (GTK_WIDGET (self->view));
+}
+
 void
 editor_page_grab_focus (EditorPage *self)
 {
   g_return_if_fail (EDITOR_IS_PAGE (self));
 
   _editor_page_raise (self);
-  gtk_widget_grab_focus (GTK_WIDGET (self->view));
+
+  if (self->preview_mode && self->markdown_view != NULL)
+    gtk_widget_grab_focus (GTK_WIDGET (self->markdown_view));
+  else
+    gtk_widget_grab_focus (GTK_WIDGET (self->view));
 }
 
 void
@@ -1824,5 +1904,148 @@ editor_page_destroy (EditorPage *self)
   g_return_if_fail (EDITOR_IS_PAGE (self));
 
   g_object_run_dispose (G_OBJECT (self));
+}
+
+gboolean
+_editor_page_get_can_preview (EditorPage *self)
+{
+  GtkSourceLanguage *language;
+  const char *lang_id = NULL;
+
+  g_return_val_if_fail (EDITOR_IS_PAGE (self), FALSE);
+
+  if (!editor_markdown_view_is_available ())
+    return FALSE;
+
+  if (self->document == NULL)
+    return FALSE;
+
+  language = gtk_source_buffer_get_language (GTK_SOURCE_BUFFER (self->document));
+  if (language != NULL)
+    lang_id = gtk_source_language_get_id (language);
+
+  return editor_view_mode_is_markdown_language (lang_id);
+}
+
+gboolean
+editor_page_get_can_preview (EditorPage *self)
+{
+  return _editor_page_get_can_preview (self);
+}
+
+gboolean
+_editor_page_get_preview_mode (EditorPage *self)
+{
+  g_return_val_if_fail (EDITOR_IS_PAGE (self), FALSE);
+
+  return self->preview_mode;
+}
+
+gboolean
+editor_page_get_preview_mode (EditorPage *self)
+{
+  return _editor_page_get_preview_mode (self);
+}
+
+void
+_editor_page_set_preview_mode (EditorPage *self,
+                               gboolean    preview)
+{
+  g_return_if_fail (EDITOR_IS_PAGE (self));
+
+  preview = !!preview;
+
+  if (preview && !_editor_page_get_can_preview (self))
+    return;
+
+  if (self->preview_mode == preview)
+    return;
+
+  self->preview_mode = preview;
+
+  if (preview)
+    {
+      if (self->document != NULL)
+        {
+          guint current_count = _editor_document_get_change_count (self->document);
+
+          if (current_count != self->preview_rendered_change_count ||
+              editor_markdown_view_get_markdown (self->markdown_view) == NULL)
+            {
+              GtkTextIter start, end;
+              g_autofree char *text = NULL;
+              g_autofree char *uri = _editor_document_dup_uri (self->document);
+
+              if (uri != NULL)
+                editor_markdown_view_set_base_uri (self->markdown_view, uri);
+              else
+                editor_markdown_view_set_base_uri (self->markdown_view, NULL);
+
+              gtk_text_buffer_get_bounds (GTK_TEXT_BUFFER (self->document), &start, &end);
+              text = gtk_text_iter_get_text (&start, &end);
+              editor_markdown_view_set_markdown (self->markdown_view, text);
+              self->preview_rendered_change_count = current_count;
+            }
+        }
+
+      _editor_page_hide_search (self);
+
+      if (self->goto_line_revealer != NULL)
+        gtk_revealer_set_reveal_child (GTK_REVEALER (self->goto_line_revealer), FALSE);
+
+      g_clear_handle_id (&self->queued_hide_position, g_source_remove);
+      if (self->position_label != NULL)
+        gtk_widget_hide (GTK_WIDGET (self->position_label));
+
+      if (self->map != NULL)
+        gtk_widget_set_visible (GTK_WIDGET (self->map), FALSE);
+
+      if (self->view_stack != NULL)
+        gtk_stack_set_visible_child_name (self->view_stack, "preview");
+
+      if (self->markdown_view != NULL)
+        gtk_widget_grab_focus (GTK_WIDGET (self->markdown_view));
+    }
+  else
+    {
+      if (self->view_stack != NULL)
+        gtk_stack_set_visible_child_name (self->view_stack, "edit");
+
+      if (self->map != NULL)
+        {
+          if (self->settings != NULL)
+            gtk_widget_set_visible (GTK_WIDGET (self->map),
+                                    editor_page_settings_get_show_map (self->settings));
+          else if (app_settings != NULL)
+            gtk_widget_set_visible (GTK_WIDGET (self->map),
+                                    g_settings_get_boolean (app_settings, "show-map"));
+        }
+
+      if (self->view != NULL)
+        gtk_widget_grab_focus (GTK_WIDGET (self->view));
+    }
+
+  g_object_notify_by_pspec (G_OBJECT (self), properties [PROP_PREVIEW_MODE]);
+}
+
+void
+_editor_page_toggle_preview (EditorPage *self)
+{
+  g_return_if_fail (EDITOR_IS_PAGE (self));
+
+  self->user_chose_mode = TRUE;
+
+  if (self->preview_mode)
+    _editor_page_set_preview_mode (self, FALSE);
+  else if (_editor_page_get_can_preview (self))
+    _editor_page_set_preview_mode (self, TRUE);
+}
+
+void
+_editor_page_request_default_view (EditorPage *self)
+{
+  g_return_if_fail (EDITOR_IS_PAGE (self));
+
+  self->default_view_pending = TRUE;
 }
 

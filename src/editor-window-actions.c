@@ -716,6 +716,20 @@ editor_window_actions_page_zoom_one_cb (GtkWidget  *widget,
   _editor_page_zoom_one (editor_window_get_visible_page (self));
 }
 
+static void
+editor_window_actions_page_toggle_preview_cb (GtkWidget  *widget,
+                                              const char *action_name,
+                                              GVariant   *param)
+{
+  EditorWindow *self = (EditorWindow *)widget;
+  EditorPage *page;
+
+  g_assert (EDITOR_IS_WINDOW (self));
+
+  if ((page = editor_window_get_visible_page (self)))
+    _editor_page_toggle_preview (page);
+}
+
 void
 _editor_window_class_actions_init (EditorWindowClass *klass)
 {
@@ -837,6 +851,10 @@ _editor_window_class_actions_init (EditorWindowClass *klass)
                                    "page.zoom-one",
                                    NULL,
                                    editor_window_actions_page_zoom_one_cb);
+  gtk_widget_class_install_action (widget_class,
+                                   "page.toggle-preview",
+                                   NULL,
+                                   editor_window_actions_page_toggle_preview_cb);
 }
 
 void
@@ -882,6 +900,7 @@ _editor_window_actions_update (EditorWindow *self,
   gboolean externally_modified = FALSE;
   gboolean has_page = FALSE;
   gboolean can_save = FALSE;
+  gboolean can_preview = FALSE;
   gboolean modified = FALSE;
   gboolean draft = FALSE;
   int font_scale = 0;
@@ -895,6 +914,7 @@ _editor_window_actions_update (EditorWindow *self,
 
       has_page = TRUE;
       can_save = editor_page_get_can_save (page);
+      can_preview = _editor_page_get_can_preview (page);
       modified = editor_page_get_is_modified (page);
       draft = editor_page_is_draft (page);
       externally_modified = editor_document_get_externally_modified (document);
@@ -915,6 +935,7 @@ _editor_window_actions_update (EditorWindow *self,
   gtk_widget_action_set_enabled (GTK_WIDGET (self), "page.zoom-in", has_page);
   gtk_widget_action_set_enabled (GTK_WIDGET (self), "page.zoom-out", has_page);
   gtk_widget_action_set_enabled (GTK_WIDGET (self), "win.focus-neighbor", has_page);
+  gtk_widget_action_set_enabled (GTK_WIDGET (self), "page.toggle-preview", can_preview);
 
   /* HACK: Work around GNOME/gtk#7296 by forcing the action on then possibly
    *       immediately back off.

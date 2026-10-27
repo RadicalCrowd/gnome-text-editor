@@ -24,6 +24,7 @@
 
 #include "editor-animation.h"
 #include "editor-document-private.h"
+#include "editor-markdown-view.h"
 #include "editor-page.h"
 #include "editor-page-settings.h"
 #include "editor-path-private.h"
@@ -49,6 +50,8 @@ struct _EditorPage
 
   GtkWidget               *box;
   GtkOverlay              *overlay;
+  GtkStack                *view_stack;
+  EditorMarkdownView      *markdown_view;
   GtkScrolledWindow       *scroller;
   GtkSourceView           *view;
   GtkSourceMap            *map;
@@ -67,9 +70,13 @@ struct _EditorPage
   guint                    cached_visual_column;
 
   guint                    queued_hide_position;
+  guint                    preview_rendered_change_count;
 
   guint                    close_requested : 1;
   guint                    moving : 1;
+  guint                    preview_mode : 1;
+  guint                    default_view_pending : 1;
+  guint                    user_chose_mode : 1;
 };
 
 void          _editor_page_class_actions_init     (EditorPageClass      *klass);
@@ -111,5 +118,11 @@ void          _editor_page_zoom_out               (EditorPage           *self);
 void          _editor_page_zoom_one               (EditorPage           *self);
 char         *_editor_page_get_zoom_label         (EditorPage           *self);
 GCancellable *_editor_page_get_cancellable        (EditorPage           *self);
+gboolean      _editor_page_get_can_preview        (EditorPage           *self);
+gboolean      _editor_page_get_preview_mode       (EditorPage           *self);
+void          _editor_page_set_preview_mode       (EditorPage           *self,
+                                                   gboolean              preview);
+void          _editor_page_toggle_preview         (EditorPage           *self);
+void          _editor_page_request_default_view   (EditorPage           *self);
 
 G_END_DECLS

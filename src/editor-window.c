@@ -240,6 +240,7 @@ editor_window_notify_selected_page_cb (EditorWindow *self,
   gtk_widget_set_visible (GTK_WIDGET (self->is_modified), FALSE);
   gtk_widget_set_visible (GTK_WIDGET (self->subtitle), FALSE);
   gtk_widget_set_visible (GTK_WIDGET (self->indicator), FALSE);
+  gtk_widget_set_visible (GTK_WIDGET (self->preview_button), FALSE);
 
   self->visible_page = page;
 
@@ -749,6 +750,32 @@ indicator_to_boolean (GBinding     *binding,
   return TRUE;
 }
 
+static gboolean
+preview_mode_to_icon (GBinding     *binding,
+                      const GValue *from_value,
+                      GValue       *to_value,
+                      gpointer      user_data)
+{
+  gboolean preview_mode = g_value_get_boolean (from_value);
+
+  g_value_set_static_string (to_value, preview_mode ? "document-edit-symbolic" : "view-reveal-symbolic");
+
+  return TRUE;
+}
+
+static gboolean
+preview_mode_to_tooltip (GBinding     *binding,
+                         const GValue *from_value,
+                         GValue       *to_value,
+                         gpointer      user_data)
+{
+  gboolean preview_mode = g_value_get_boolean (from_value);
+
+  g_value_set_string (to_value, preview_mode ? _("Edit (Ctrl+E)") : _("Preview (Ctrl+E)"));
+
+  return TRUE;
+}
+
 static void
 editor_window_fullscreen_action (GtkWidget  *widget,
                                  const char *action_name,
@@ -930,6 +957,7 @@ editor_window_class_init (EditorWindowClass *klass)
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, open_menu_button);
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, open_menu_popover);
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, primary_menu);
+  gtk_widget_class_bind_template_child (widget_class, EditorWindow, preview_button);
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, stack);
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, subtitle);
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, statusbar);
@@ -953,6 +981,8 @@ editor_window_class_init (EditorWindowClass *klass)
   gtk_widget_class_add_binding_action (widget_class, GDK_KEY_O, GDK_CONTROL_MASK | GDK_SHIFT_MASK, "win.open-folder", NULL);
   gtk_widget_class_add_binding_action (widget_class, GDK_KEY_e, GDK_CONTROL_MASK | GDK_SHIFT_MASK, "win.toggle-folder-sidebar", NULL);
   gtk_widget_class_add_binding_action (widget_class, GDK_KEY_E, GDK_CONTROL_MASK | GDK_SHIFT_MASK, "win.toggle-folder-sidebar", NULL);
+  gtk_widget_class_add_binding_action (widget_class, GDK_KEY_e, GDK_CONTROL_MASK, "page.toggle-preview", NULL);
+  gtk_widget_class_add_binding_action (widget_class, GDK_KEY_E, GDK_CONTROL_MASK, "page.toggle-preview", NULL);
   gtk_widget_class_add_binding_action (widget_class, GDK_KEY_k, GDK_CONTROL_MASK, "win.focus-search", NULL);
   gtk_widget_class_add_binding_action (widget_class, GDK_KEY_t, GDK_CONTROL_MASK, "session.new-draft", NULL);
   gtk_widget_class_add_binding_action (widget_class, GDK_KEY_n, GDK_CONTROL_MASK, "app.new-window", NULL);
@@ -1072,6 +1102,11 @@ editor_window_init (EditorWindow *self)
                                  self,
                                  G_CONNECT_SWAPPED);
   g_signal_group_connect_object (self->page_signals,
+                                 "notify::can-preview",
+                                 G_CALLBACK (editor_window_update_actions),
+                                 self,
+                                 G_CONNECT_SWAPPED);
+  g_signal_group_connect_object (self->page_signals,
                                  "notify::can-discard",
                                  G_CALLBACK (update_subtitle_visibility_cb),
                                  self,
@@ -1104,6 +1139,17 @@ editor_window_init (EditorWindow *self)
   g_binding_group_bind (self->page_bindings, "is-modified",
                         self->is_modified, "visible",
                         G_BINDING_SYNC_CREATE);
+  g_binding_group_bind (self->page_bindings, "can-preview",
+                        self->preview_button, "visible",
+                        G_BINDING_SYNC_CREATE);
+  g_binding_group_bind_full (self->page_bindings, "preview-mode",
+                             self->preview_button, "icon-name",
+                             G_BINDING_SYNC_CREATE,
+                             preview_mode_to_icon, NULL, NULL, NULL);
+  g_binding_group_bind_full (self->page_bindings, "preview-mode",
+                             self->preview_button, "tooltip-text",
+                             G_BINDING_SYNC_CREATE,
+                             preview_mode_to_tooltip, NULL, NULL, NULL);
 
   _editor_window_dnd_init (self);
 

@@ -90,5 +90,6 @@ gboolean                  _editor_document_did_shutdown            (EditorDocume
 void                      _editor_document_shutdown                (EditorDocument           *self);
 void                      _editor_document_save_insert_mark        (EditorDocument           *self);
 void                      _editor_document_restore_insert_mark     (EditorDocument           *self);
+guint                     _editor_document_get_change_count        (EditorDocument           *self);
 
 G_END_DECLS

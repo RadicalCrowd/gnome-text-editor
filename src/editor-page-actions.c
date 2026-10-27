@@ -107,6 +107,9 @@ editor_page_actions_show_goto_line (GtkWidget  *widget,
 
   g_assert (EDITOR_IS_PAGE (self));
 
+  if (self->preview_mode)
+    _editor_page_set_preview_mode (self, FALSE);
+
   _editor_page_hide_search (self);
 
   editor_page_get_visual_position (self, &line, &column);

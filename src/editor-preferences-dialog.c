@@ -24,6 +24,7 @@
 #include <gtksourceview/gtksource.h>
 
 #include "editor-indent-model.h"
+#include "editor-markdown-view.h"
 #include "editor-page.h"
 #include "editor-preferences-dialog-private.h"
 #include "editor-preferences-font.h"
@@ -47,6 +48,7 @@ struct _EditorPreferencesDialog
   GtkSwitch            *use_custom_font;
   AdwSwitchRow         *show_grid;
   AdwSwitchRow         *restore_session;
+  EditorPreferencesSwitch *markdown_preview_switch;
   GtkFlowBox           *scheme_group;
   GtkSourceBuffer      *buffer;
   GtkSourceView        *source_view;
@@ -673,6 +675,7 @@ editor_preferences_dialog_class_init (EditorPreferencesDialogClass *klass)
   gtk_widget_class_bind_template_child (widget_class, EditorPreferencesDialog, buffer);
   gtk_widget_class_bind_template_child (widget_class, EditorPreferencesDialog, character_row);
   gtk_widget_class_bind_template_child (widget_class, EditorPreferencesDialog, indent_width_adjustment);
+  gtk_widget_class_bind_template_child (widget_class, EditorPreferencesDialog, markdown_preview_switch);
   gtk_widget_class_bind_template_child (widget_class, EditorPreferencesDialog, restore_session);
   gtk_widget_class_bind_template_child (widget_class, EditorPreferencesDialog, scheme_group);
   gtk_widget_class_bind_template_child (widget_class, EditorPreferencesDialog, show_grid);
@@ -696,6 +699,9 @@ editor_preferences_dialog_init (EditorPreferencesDialog *self)
   GtkDropTarget *drop_target;
 
   gtk_widget_init_template (GTK_WIDGET (self));
+
+  gtk_widget_set_visible (GTK_WIDGET (self->markdown_preview_switch),
+                          editor_markdown_view_is_available ());
 
 #if DEVELOPMENT_BUILD
   gtk_widget_add_css_class (GTK_WIDGET (self), "devel");
