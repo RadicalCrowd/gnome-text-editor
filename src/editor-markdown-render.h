@@ -24,7 +24,9 @@
 
 G_BEGIN_DECLS
 
-char *editor_markdown_render_html (const char *markdown,
-                                   gssize      len);
+char *editor_markdown_render_html     (const char *markdown,
+                                       gssize      len);
+char *editor_markdown_slugify_heading (const char *text);
+
 
 G_END_DECLS

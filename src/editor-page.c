@@ -30,6 +30,7 @@
 #include "editor-document-private.h"
 #include "editor-info-bar-private.h"
 #include "editor-markdown-view.h"
+#include "editor-markdown-link.h"
 #include "editor-page-private.h"
 #include "editor-sidebar-model-private.h"
 #include "editor-session-private.h"
@@ -339,6 +340,102 @@ editor_page_document_cursor_jumped_cb (EditorPage     *self,
     }
 }
 
+static char *
+editor_page_dup_markdown_base_uri (EditorPage *self)
+{
+  EditorWindow *window;
+  char *uri;
+
+  g_assert (EDITOR_IS_PAGE (self));
+
+  if (self->document != NULL)
+    {
+      uri = _editor_document_dup_uri (self->document);
+      if (uri != NULL)
+        return uri;
+    }
+
+  window = _editor_page_get_window (self);
+  if (window != NULL)
+    {
+      GFile *folder = _editor_window_get_folder (window);
+
+      if (folder != NULL)
+        {
+          char *folder_uri = g_file_get_uri (folder);
+
+          if (folder_uri != NULL)
+            {
+              if (!g_str_has_suffix (folder_uri, "/"))
+                {
+                  char *slash_uri = g_strconcat (folder_uri, "/", NULL);
+                  g_free (folder_uri);
+                  return slash_uri;
+                }
+              return folder_uri;
+            }
+        }
+    }
+
+  return NULL;
+}
+
+static void
+on_markdown_view_link_activated_cb (EditorMarkdownView *markdown_view,
+                                    const char         *uri,
+                                    EditorPage         *self)
+{
+  const char *base_uri;
+  EditorMarkdownLinkKind kind;
+
+  g_assert (EDITOR_IS_MARKDOWN_VIEW (markdown_view));
+  g_assert (EDITOR_IS_PAGE (self));
+
+  if (uri == NULL || *uri == '\0')
+    return;
+
+  base_uri = editor_markdown_view_get_base_uri (markdown_view);
+  kind = editor_markdown_link_classify (uri, base_uri);
+
+  if (kind == EDITOR_MARKDOWN_LINK_EXTERNAL)
+    {
+      EditorWindow *window = _editor_page_get_window (self);
+      g_autoptr(GtkUriLauncher) launcher = gtk_uri_launcher_new (uri);
+
+      gtk_uri_launcher_launch (launcher, GTK_WINDOW (window), NULL, NULL, NULL);
+    }
+  else if (kind == EDITOR_MARKDOWN_LINK_LOCAL_FILE)
+    {
+      EditorWindow *window = _editor_page_get_window (self);
+      GFile *doc_file = self->document ? editor_document_get_file (self->document) : NULL;
+      GFile *ws_folder = window ? _editor_window_get_folder (window) : NULL;
+      g_autofree char *fragment = NULL;
+      g_autoptr(GFile) target_file = editor_markdown_link_resolve_file (uri, doc_file, ws_folder, &fragment);
+
+      if (target_file != NULL && g_file_query_exists (target_file, NULL))
+        {
+          EditorSession *session = editor_application_get_session (EDITOR_APPLICATION_DEFAULT);
+
+          if (session != NULL)
+            editor_session_open (session, window, target_file, NULL);
+        }
+    }
+}
+
+static void
+on_markdown_view_edit_requested_cb (EditorMarkdownView *markdown_view,
+                                    EditorPage         *self)
+{
+  g_assert (EDITOR_IS_MARKDOWN_VIEW (markdown_view));
+  g_assert (EDITOR_IS_PAGE (self));
+
+  if (!self->preview_mode)
+    return;
+
+  self->user_chose_mode = TRUE;
+  _editor_page_set_preview_mode (self, FALSE);
+}
+
 static void
 editor_page_document_notify_file_cb (EditorPage     *self,
                                      GParamSpec     *pspec,
@@ -350,6 +447,14 @@ editor_page_document_notify_file_cb (EditorPage     *self,
   g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_INDICATOR]);
   g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_TITLE]);
   g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_SUBTITLE]);
+
+  self->preview_rendered_change_count = G_MAXUINT;
+
+  if (self->preview_mode && self->markdown_view != NULL)
+    {
+      g_autofree char *uri = editor_page_dup_markdown_base_uri (self);
+      editor_markdown_view_set_base_uri (self->markdown_view, uri);
+    }
 }
 
 static void
@@ -1069,6 +1174,20 @@ editor_page_init (EditorPage *self)
                            self,
                            G_CONNECT_SWAPPED);
   gtk_widget_add_controller (GTK_WIDGET (self->view), GTK_EVENT_CONTROLLER (dest));
+
+  if (self->markdown_view != NULL)
+    {
+      g_signal_connect_object (self->markdown_view,
+                               "link-activated",
+                               G_CALLBACK (on_markdown_view_link_activated_cb),
+                               self,
+                               0);
+      g_signal_connect_object (self->markdown_view,
+                               "edit-requested",
+                               G_CALLBACK (on_markdown_view_edit_requested_cb),
+                               self,
+                               0);
+    }
 
   _editor_page_actions_init (self);
 }
@@ -1974,12 +2093,9 @@ _editor_page_set_preview_mode (EditorPage *self,
             {
               GtkTextIter start, end;
               g_autofree char *text = NULL;
-              g_autofree char *uri = _editor_document_dup_uri (self->document);
+              g_autofree char *uri = editor_page_dup_markdown_base_uri (self);
 
-              if (uri != NULL)
-                editor_markdown_view_set_base_uri (self->markdown_view, uri);
-              else
-                editor_markdown_view_set_base_uri (self->markdown_view, NULL);
+              editor_markdown_view_set_base_uri (self->markdown_view, uri);
 
               gtk_text_buffer_get_bounds (GTK_TEXT_BUFFER (self->document), &start, &end);
               text = gtk_text_iter_get_text (&start, &end);
@@ -2019,6 +2135,19 @@ _editor_page_set_preview_mode (EditorPage *self,
           else if (app_settings != NULL)
             gtk_widget_set_visible (GTK_WIDGET (self->map),
                                     g_settings_get_boolean (app_settings, "show-map"));
+        }
+
+      if (self->document != NULL && self->view != NULL)
+        {
+          GtkTextMark *insert_mark = gtk_text_buffer_get_insert (GTK_TEXT_BUFFER (self->document));
+
+          if (insert_mark != NULL)
+            gtk_text_view_scroll_to_mark (GTK_TEXT_VIEW (self->view),
+                                          insert_mark,
+                                          0.25,
+                                          FALSE,
+                                          0.0,
+                                          0.0);
         }
 
       if (self->view != NULL)

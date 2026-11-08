@@ -155,4 +155,5 @@ li + li {
 input[type="checkbox"] {
   margin-right: 0.5em;
   vertical-align: middle;
+  pointer-events: none;
 }

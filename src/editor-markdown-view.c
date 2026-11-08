@@ -26,6 +26,7 @@
 
 #include "editor-markdown-view.h"
 #include "editor-markdown-render.h"
+#include "editor-markdown-link.h"
 
 struct _EditorMarkdownView
 {
@@ -35,6 +36,7 @@ struct _EditorMarkdownView
   char      *markdown;
   char      *base_uri;
 
+  guint      last_hit_context;
   guint      dirty : 1;
 };
 
@@ -47,6 +49,7 @@ enum {
 
 enum {
   SIGNAL_LINK_ACTIVATED,
+  SIGNAL_EDIT_REQUESTED,
   N_SIGNALS
 };
 
@@ -87,13 +90,36 @@ on_decide_policy (WebKitWebView           *web_view,
                   gpointer                user_data)
 {
   EditorMarkdownView *self = user_data;
+  WebKitNavigationPolicyDecision *nav;
+  WebKitNavigationAction *action;
+  WebKitNavigationType nav_type;
+  WebKitURIRequest *request;
+  const char *uri;
 
-  if (decision_type == WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION)
+  if (decision_type == WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION ||
+      decision_type == WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION)
     {
-      WebKitNavigationPolicyDecision *nav = WEBKIT_NAVIGATION_POLICY_DECISION (decision);
-      WebKitNavigationAction *action = webkit_navigation_policy_decision_get_navigation_action (nav);
-      WebKitURIRequest *request = webkit_navigation_action_get_request (action);
-      const char *uri = webkit_uri_request_get_uri (request);
+      nav = WEBKIT_NAVIGATION_POLICY_DECISION (decision);
+      action = webkit_navigation_policy_decision_get_navigation_action (nav);
+      nav_type = webkit_navigation_action_get_navigation_type (action);
+      request = webkit_navigation_action_get_request (action);
+      uri = webkit_uri_request_get_uri (request);
+
+      /* Allow non-link navigation (e.g. initial load_html or reload) */
+      if (decision_type == WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION &&
+          nav_type != WEBKIT_NAVIGATION_TYPE_LINK_CLICKED)
+        {
+          webkit_policy_decision_use (decision);
+          return TRUE;
+        }
+
+      /* Allow same-document #fragment anchor navigation to scroll in-place */
+      if (decision_type == WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION &&
+          editor_markdown_link_is_same_document_anchor (uri, self->base_uri, NULL))
+        {
+          webkit_policy_decision_use (decision);
+          return TRUE;
+        }
 
       webkit_policy_decision_ignore (decision);
 
@@ -107,10 +133,49 @@ on_decide_policy (WebKitWebView           *web_view,
 }
 
 static void
+on_mouse_target_changed_cb (WebKitWebView       *web_view,
+                            WebKitHitTestResult *hit_test_result,
+                            guint                modifiers,
+                            gpointer             user_data)
+{
+  EditorMarkdownView *self = user_data;
+
+  g_assert (EDITOR_IS_MARKDOWN_VIEW (self));
+
+  if (hit_test_result != NULL)
+    self->last_hit_context = webkit_hit_test_result_get_context (hit_test_result);
+  else
+    self->last_hit_context = 0;
+}
+
+static void
+on_web_view_click_pressed_cb (GtkGestureClick *gesture,
+                              int              n_press,
+                              double           x,
+                              double           y,
+                              gpointer         user_data)
+{
+  EditorMarkdownView *self = user_data;
+
+  g_assert (EDITOR_IS_MARKDOWN_VIEW (self));
+
+  if (n_press == 2)
+    {
+      if ((self->last_hit_context & (WEBKIT_HIT_TEST_RESULT_CONTEXT_LINK |
+                                     WEBKIT_HIT_TEST_RESULT_CONTEXT_SCROLLBAR)) == 0)
+        {
+          gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+          g_signal_emit (self, signals[SIGNAL_EDIT_REQUESTED], 0);
+        }
+    }
+}
+
+static void
 ensure_web_view (EditorMarkdownView *self)
 {
   WebKitSettings *settings;
   WebKitNetworkSession *session;
+  GtkGesture *click_gesture;
   GdkRGBA transparent = { 0.0, 0.0, 0.0, 0.0 };
 
   if (self->web_view != NULL)
@@ -138,15 +203,25 @@ ensure_web_view (EditorMarkdownView *self)
   g_signal_connect (self->web_view, "decide-policy",
                     G_CALLBACK (on_decide_policy), self);
 
+  g_signal_connect (self->web_view, "mouse-target-changed",
+                    G_CALLBACK (on_mouse_target_changed_cb), self);
+
+  click_gesture = gtk_gesture_click_new ();
+  gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (click_gesture), GDK_BUTTON_PRIMARY);
+  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (click_gesture),
+                                              GTK_PHASE_CAPTURE);
+  g_signal_connect_object (click_gesture, "pressed",
+                           G_CALLBACK (on_web_view_click_pressed_cb),
+                           self, 0);
+  gtk_widget_add_controller (self->web_view, GTK_EVENT_CONTROLLER (click_gesture));
+
   gtk_widget_set_parent (self->web_view, GTK_WIDGET (self));
 }
 
 static void
 editor_markdown_view_render (EditorMarkdownView *self)
 {
-  AdwStyleManager *sm;
-  gboolean dark;
-  GtkStyleContext *context;
+  GtkStyleContext *style_context;
   GdkRGBA fg_color, bg_color, accent_color, card_bg_color, border_color;
   g_autofree char *fg_str = NULL;
   g_autofree char *bg_str = NULL;
@@ -154,11 +229,11 @@ editor_markdown_view_render (EditorMarkdownView *self)
   g_autofree char *card_str = NULL;
   g_autofree char *border_str = NULL;
   g_autofree char *css_vars = NULL;
-  g_autofree char *body = NULL;
   g_autoptr(GBytes) css_bytes = NULL;
   g_autoptr(GBytes) html_bytes = NULL;
   const char *static_css = "";
-  const char *template_html = "";
+  const char *template_html = NULL;
+  g_autofree char *body = NULL;
   g_autofree char *step1 = NULL;
   g_autofree char *step2 = NULL;
   g_autofree char *full_html = NULL;
@@ -166,25 +241,19 @@ editor_markdown_view_render (EditorMarkdownView *self)
   if (self->web_view == NULL)
     return;
 
-  sm = adw_style_manager_get_default ();
-  dark = adw_style_manager_get_dark (sm);
+  style_context = gtk_widget_get_style_context (GTK_WIDGET (self));
 
 G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-  context = gtk_widget_get_style_context (GTK_WIDGET (self));
-
-  gtk_widget_get_color (GTK_WIDGET (self), &fg_color);
-
-  if (!gtk_style_context_lookup_color (context, "window_bg_color", &bg_color))
-    gdk_rgba_parse (&bg_color, dark ? "#242424" : "#fafafa");
-
-  if (!gtk_style_context_lookup_color (context, "accent_bg_color", &accent_color))
+  if (!gtk_style_context_lookup_color (style_context, "window_fg_color", &fg_color))
+    gdk_rgba_parse (&fg_color, "#2e3436");
+  if (!gtk_style_context_lookup_color (style_context, "window_bg_color", &bg_color))
+    gdk_rgba_parse (&bg_color, "#ffffff");
+  if (!gtk_style_context_lookup_color (style_context, "accent_bg_color", &accent_color))
     gdk_rgba_parse (&accent_color, "#3584e4");
-
-  if (!gtk_style_context_lookup_color (context, "card_bg_color", &card_bg_color))
-    gdk_rgba_parse (&card_bg_color, dark ? "#303030" : "#ffffff");
-
-  if (!gtk_style_context_lookup_color (context, "borders", &border_color))
-    gdk_rgba_parse (&border_color, dark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)");
+  if (!gtk_style_context_lookup_color (style_context, "card_bg_color", &card_bg_color))
+    gdk_rgba_parse (&card_bg_color, "#f6f8fa");
+  if (!gtk_style_context_lookup_color (style_context, "border_color", &border_color))
+    gdk_rgba_parse (&border_color, "rgba(0, 0, 0, 0.15)");
 G_GNUC_END_IGNORE_DEPRECATIONS
 
   fg_str = gdk_rgba_to_string (&fg_color);
@@ -361,6 +430,16 @@ editor_markdown_view_class_init (EditorMarkdownViewClass *klass)
                   G_TYPE_NONE,
                   1,
                   G_TYPE_STRING);
+
+  signals[SIGNAL_EDIT_REQUESTED] =
+    g_signal_new ("edit-requested",
+                  G_TYPE_FROM_CLASS (klass),
+                  G_SIGNAL_RUN_LAST,
+                  0,
+                  NULL, NULL,
+                  NULL,
+                  G_TYPE_NONE,
+                  0);
 }
 
 static void
@@ -435,7 +514,9 @@ editor_markdown_view_set_base_uri (EditorMarkdownView *self,
       self->base_uri = g_strdup (base_uri);
       self->dirty = TRUE;
 
-      if (self->web_view != NULL && gtk_widget_get_mapped (GTK_WIDGET (self)))
+      if (self->web_view != NULL &&
+          gtk_widget_get_mapped (GTK_WIDGET (self)) &&
+          self->markdown != NULL && *self->markdown != '\0')
         editor_markdown_view_render (self);
 
       g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_BASE_URI]);
