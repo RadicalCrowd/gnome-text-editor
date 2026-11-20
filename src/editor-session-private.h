@@ -84,5 +84,17 @@ void           _editor_session_mark_dirty             (EditorSession  *self);
 void           _editor_session_set_restore_pages      (EditorSession  *self,
                                                        gboolean        restore_pages);
 void           _editor_session_clear_history          (EditorSession  *self);
+void           _editor_session_count_affected_pages   (EditorSession  *self,
+                                                       GFile          *file,
+                                                       gboolean        is_dir,
+                                                       guint          *n_open,
+                                                       guint          *n_modified);
+void           _editor_session_handle_file_renamed    (EditorSession  *self,
+                                                       GFile          *old_file,
+                                                       GFile          *new_file,
+                                                       gboolean        is_dir);
+void           _editor_session_handle_file_deleted    (EditorSession  *self,
+                                                       GFile          *file,
+                                                       gboolean        is_dir);
 
 G_END_DECLS

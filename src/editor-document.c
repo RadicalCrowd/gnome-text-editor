@@ -2677,3 +2677,60 @@ _editor_document_get_change_count (EditorDocument *self)
 
   return self->change_count;
 }
+
+void
+_editor_document_set_file (EditorDocument *self,
+                           GFile          *file)
+{
+  g_autofree char *old_basename = NULL;
+  GFile *current;
+
+  g_return_if_fail (EDITOR_IS_DOCUMENT (self));
+  g_return_if_fail (file == NULL || G_IS_FILE (file));
+
+  if (self->file == NULL)
+    return;
+
+  current = gtk_source_file_get_location (self->file);
+  if (current == file || (current != NULL && file != NULL && g_file_equal (current, file)))
+    return;
+
+  if (current != NULL)
+    old_basename = g_file_get_basename (current);
+
+  if (self->monitor != NULL)
+    editor_buffer_monitor_pause (self->monitor);
+
+  _editor_document_set_externally_modified (self, FALSE);
+
+  gtk_source_file_set_location (self->file, file);
+
+  if (self->monitor != NULL)
+    {
+      editor_buffer_monitor_set_etag (self->monitor, NULL);
+      editor_buffer_monitor_unpause (self->monitor);
+    }
+
+  if (file == NULL && gtk_text_buffer_get_modified (GTK_TEXT_BUFFER (self)))
+    self->needs_autosave = TRUE;
+
+  g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_TITLE]);
+
+  if (file != NULL && !self->loading && !self->load_failed)
+    {
+      g_autofree char *new_basename = g_file_get_basename (file);
+
+      if (g_strcmp0 (old_basename, new_basename) != 0)
+        {
+          GtkSourceLanguageManager *lm = gtk_source_language_manager_get_default ();
+          GtkSourceLanguage *old_guessed = old_basename ? guess_language (lm, old_basename, NULL) : NULL;
+          GtkSourceLanguage *new_guessed = new_basename ? guess_language (lm, new_basename, NULL) : NULL;
+
+          if (old_guessed != new_guessed)
+            {
+              gtk_source_buffer_set_language (GTK_SOURCE_BUFFER (self), new_guessed);
+              gtk_source_buffer_set_highlight_syntax (GTK_SOURCE_BUFFER (self), new_guessed != NULL);
+            }
+        }
+    }
+}

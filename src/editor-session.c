@@ -26,6 +26,7 @@
 
 #include "editor-application-private.h"
 #include "editor-document-private.h"
+#include "editor-folder-ops.h"
 #include "editor-page-private.h"
 #include "editor-session-private.h"
 #include "editor-sidebar-item-private.h"
@@ -2732,4 +2733,214 @@ editor_session_list_recent_syntaxes (EditorSession *self)
   for (guint i = 0; i < keys->len; i++)
     g_list_store_append (store, g_ptr_array_index (keys, i));
   return G_LIST_MODEL (store);
+}
+
+void
+_editor_session_count_affected_pages (EditorSession *self,
+                                      GFile         *file,
+                                      gboolean       is_dir,
+                                      guint         *n_open,
+                                      guint         *n_modified)
+{
+  guint open_count = 0;
+  guint modified_count = 0;
+
+  g_return_if_fail (EDITOR_IS_SESSION (self));
+  g_return_if_fail (G_IS_FILE (file));
+
+  for (guint i = 0; i < self->pages->len; i++)
+    {
+      EditorPage *page = g_ptr_array_index (self->pages, i);
+      EditorDocument *document = editor_page_get_document (page);
+      GFile *doc_file = editor_document_get_file (document);
+
+      if (doc_file != NULL && editor_folder_file_is_affected (doc_file, file, is_dir))
+        {
+          open_count++;
+          if (editor_page_get_is_modified (page))
+            modified_count++;
+        }
+    }
+
+  if (n_open != NULL)
+    *n_open = open_count;
+
+  if (n_modified != NULL)
+    *n_modified = modified_count;
+}
+
+void
+_editor_session_handle_file_renamed (EditorSession *self,
+                                     GFile         *old_file,
+                                     GFile         *new_file,
+                                     gboolean       is_dir)
+{
+  g_autoptr(GPtrArray) matched = NULL;
+
+  g_return_if_fail (EDITOR_IS_SESSION (self));
+  g_return_if_fail (G_IS_FILE (old_file));
+  g_return_if_fail (G_IS_FILE (new_file));
+
+  matched = g_ptr_array_new_with_free_func (g_object_unref);
+
+  for (guint i = 0; i < self->pages->len; i++)
+    {
+      EditorPage *page = g_ptr_array_index (self->pages, i);
+      EditorDocument *document = editor_page_get_document (page);
+      GFile *doc_file = editor_document_get_file (document);
+
+      if (doc_file != NULL && editor_folder_file_is_affected (doc_file, old_file, is_dir))
+        g_ptr_array_add (matched, g_object_ref (page));
+    }
+
+  for (guint i = 0; i < matched->len; i++)
+    {
+      EditorPage *page = g_ptr_array_index (matched, i);
+      EditorDocument *document = editor_page_get_document (page);
+      GFile *doc_file = editor_document_get_file (document);
+      g_autoptr(GFile) rebased = NULL;
+
+      if (doc_file == NULL)
+        continue;
+
+      rebased = editor_folder_rebase_file (doc_file, old_file, new_file, is_dir);
+      if (rebased != NULL)
+        {
+          g_autoptr(GFile) prev = g_object_ref (doc_file);
+
+          _editor_session_forget (self, prev, NULL);
+          g_hash_table_remove (self->forgot, rebased);
+          _editor_document_set_file (document, rebased);
+          _editor_session_document_seen (self, document);
+        }
+    }
+
+  _editor_session_forget (self, old_file, NULL);
+
+  for (guint i = 0; i < self->drafts->len; i++)
+    {
+      EditorSessionDraft *draft = &g_array_index (self->drafts, EditorSessionDraft, i);
+
+      if (draft->uri != NULL)
+        {
+          g_autoptr(GFile) draft_file = g_file_new_for_uri (draft->uri);
+          g_autoptr(GFile) rebased_draft = editor_folder_rebase_file (draft_file,
+                                                                      old_file,
+                                                                      new_file,
+                                                                      is_dir);
+
+          if (rebased_draft != NULL)
+            {
+              g_autofree char *new_title = g_file_get_basename (rebased_draft);
+
+              g_clear_pointer (&draft->uri, g_free);
+              draft->uri = g_file_get_uri (rebased_draft);
+
+              if (new_title != NULL)
+                {
+                  g_clear_pointer (&draft->title, g_free);
+                  draft->title = g_steal_pointer (&new_title);
+                }
+            }
+        }
+    }
+
+  for (guint i = 0; i < self->windows->len; i++)
+    {
+      EditorWindow *window = g_ptr_array_index (self->windows, i);
+      GFile *win_folder = _editor_window_get_folder (window);
+
+      if (win_folder != NULL)
+        {
+          g_autoptr(GFile) rebased_folder = editor_folder_rebase_file (win_folder,
+                                                                       old_file,
+                                                                       new_file,
+                                                                       is_dir);
+          if (rebased_folder != NULL)
+            _editor_window_rebase_folder (window, rebased_folder);
+        }
+    }
+
+  _editor_session_mark_dirty (self);
+}
+
+void
+_editor_session_handle_file_deleted (EditorSession *self,
+                                     GFile         *file,
+                                     gboolean       is_dir)
+{
+  g_autoptr(GPtrArray) to_close = NULL;
+  g_autoptr(GPtrArray) to_detach = NULL;
+
+  g_return_if_fail (EDITOR_IS_SESSION (self));
+  g_return_if_fail (G_IS_FILE (file));
+
+  to_close = g_ptr_array_new_with_free_func (g_object_unref);
+  to_detach = g_ptr_array_new_with_free_func (g_object_unref);
+
+  for (guint i = 0; i < self->pages->len; i++)
+    {
+      EditorPage *page = g_ptr_array_index (self->pages, i);
+      EditorDocument *document = editor_page_get_document (page);
+      GFile *doc_file = editor_document_get_file (document);
+
+      if (doc_file != NULL && editor_folder_file_is_affected (doc_file, file, is_dir))
+        {
+          if (editor_page_get_is_modified (page))
+            g_ptr_array_add (to_detach, g_object_ref (page));
+          else
+            g_ptr_array_add (to_close, g_object_ref (page));
+        }
+    }
+
+  for (guint i = 0; i < to_detach->len; i++)
+    {
+      EditorPage *page = g_ptr_array_index (to_detach, i);
+      EditorDocument *document = editor_page_get_document (page);
+      GFile *doc_file = editor_document_get_file (document);
+      g_autoptr(GFile) prev = doc_file ? g_object_ref (doc_file) : NULL;
+
+      _editor_document_set_file (document, NULL);
+      if (prev != NULL)
+        _editor_session_forget (self, prev, NULL);
+    }
+
+  for (guint i = 0; i < to_close->len; i++)
+    {
+      EditorPage *page = g_ptr_array_index (to_close, i);
+      EditorDocument *document = editor_page_get_document (page);
+      GFile *doc_file = editor_document_get_file (document);
+
+      if (doc_file != NULL)
+        _editor_session_forget (self, doc_file, NULL);
+
+      if (_editor_page_get_window (page) != NULL)
+        editor_session_remove_page (self, page);
+    }
+
+  _editor_session_forget (self, file, NULL);
+
+  for (guint i = 0; i < self->drafts->len; i++)
+    {
+      EditorSessionDraft *draft = &g_array_index (self->drafts, EditorSessionDraft, i);
+
+      if (draft->uri != NULL)
+        {
+          g_autoptr(GFile) draft_file = g_file_new_for_uri (draft->uri);
+
+          if (editor_folder_file_is_affected (draft_file, file, is_dir))
+            g_clear_pointer (&draft->uri, g_free);
+        }
+    }
+
+  for (guint i = 0; i < self->windows->len; i++)
+    {
+      EditorWindow *window = g_ptr_array_index (self->windows, i);
+      GFile *win_folder = _editor_window_get_folder (window);
+
+      if (win_folder != NULL && editor_folder_file_is_affected (win_folder, file, is_dir))
+        _editor_window_rebase_folder (window, NULL);
+    }
+
+  _editor_session_mark_dirty (self);
 }

@@ -672,8 +672,73 @@ notify_focus_widget_cb (EditorWindow *self)
       EditorPage *page = editor_window_get_visible_page (self);
 
       if (page != NULL)
-        gtk_root_set_focus (GTK_ROOT (self), GTK_WIDGET (page->view));
+        editor_page_grab_focus (page);
     }
+}
+
+static void
+on_folder_split_view_notify_show_sidebar_cb (EditorWindow        *self,
+                                             GParamSpec          *pspec,
+                                             AdwOverlaySplitView *split_view)
+{
+  EditorSession *session;
+  gboolean show;
+  gboolean collapsed;
+
+  g_assert (EDITOR_IS_WINDOW (self));
+  g_assert (ADW_IS_OVERLAY_SPLIT_VIEW (split_view));
+
+  if (gtk_widget_in_destruction (GTK_WIDGET (self)))
+    return;
+
+  if (EDITOR_APPLICATION_DEFAULT != NULL &&
+      (session = editor_application_get_session (EDITOR_APPLICATION_DEFAULT)))
+    _editor_session_mark_dirty (session);
+
+  show = adw_overlay_split_view_get_show_sidebar (split_view);
+  collapsed = adw_overlay_split_view_get_collapsed (split_view);
+
+  if (!collapsed)
+    return;
+
+  if (show)
+    {
+      if (self->properties_button != NULL &&
+          gtk_toggle_button_get_active (self->properties_button))
+        gtk_toggle_button_set_active (self->properties_button, FALSE);
+
+      if (self->folder_panel != NULL)
+        _editor_folder_panel_grab_focus (self->folder_panel);
+    }
+  else
+    {
+      GtkWidget *focus = gtk_root_get_focus (GTK_ROOT (self));
+
+      if (self->visible_page != NULL &&
+          self->folder_panel != NULL &&
+          (focus == NULL ||
+           focus == GTK_WIDGET (self->folder_panel) ||
+           gtk_widget_is_ancestor (focus, GTK_WIDGET (self->folder_panel))))
+        editor_page_grab_focus (self->visible_page);
+    }
+}
+
+static void
+on_properties_button_notify_active_cb (EditorWindow    *self,
+                                       GParamSpec      *pspec,
+                                       GtkToggleButton *button)
+{
+  g_assert (EDITOR_IS_WINDOW (self));
+  g_assert (GTK_IS_TOGGLE_BUTTON (button));
+
+  if (gtk_widget_in_destruction (GTK_WIDGET (self)))
+    return;
+
+  if (self->folder_split_view != NULL &&
+      adw_overlay_split_view_get_collapsed (self->folder_split_view) &&
+      gtk_toggle_button_get_active (button) &&
+      adw_overlay_split_view_get_show_sidebar (self->folder_split_view))
+    adw_overlay_split_view_set_show_sidebar (self->folder_split_view, FALSE);
 }
 
 static gboolean
@@ -853,6 +918,7 @@ editor_window_dispose (GObject *object)
 
   g_binding_group_set_source (self->page_bindings, NULL);
   g_signal_group_set_target (self->page_signals, NULL);
+  self->visible_page = NULL;
 
   if (self->inhibit_cookie != 0)
     {
@@ -958,6 +1024,7 @@ editor_window_class_init (EditorWindowClass *klass)
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, open_menu_popover);
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, primary_menu);
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, preview_button);
+  gtk_widget_class_bind_template_child (widget_class, EditorWindow, properties_button);
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, stack);
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, subtitle);
   gtk_widget_class_bind_template_child (widget_class, EditorWindow, statusbar);
@@ -1154,6 +1221,17 @@ editor_window_init (EditorWindow *self)
   _editor_window_dnd_init (self);
 
   _editor_window_actions_init (self);
+
+  g_signal_connect_object (self->folder_split_view,
+                           "notify::show-sidebar",
+                           G_CALLBACK (on_folder_split_view_notify_show_sidebar_cb),
+                           self,
+                           G_CONNECT_SWAPPED);
+  g_signal_connect_object (self->properties_button,
+                           "notify::active",
+                           G_CALLBACK (on_properties_button_notify_active_cb),
+                           self,
+                           G_CONNECT_SWAPPED);
 }
 
 EditorWindow *
@@ -1502,5 +1580,37 @@ _editor_window_set_show_folder_sidebar (EditorWindow *self,
   if (EDITOR_APPLICATION_DEFAULT != NULL &&
       (session = editor_application_get_session (EDITOR_APPLICATION_DEFAULT)))
     _editor_session_mark_dirty (session);
+}
+
+void
+_editor_window_rebase_folder (EditorWindow *self,
+                              GFile        *folder)
+{
+  EditorSession *session;
+
+  g_return_if_fail (EDITOR_IS_WINDOW (self));
+  g_return_if_fail (folder == NULL || G_IS_FILE (folder));
+
+  if (self->folder_panel != NULL)
+    editor_folder_panel_set_folder (self->folder_panel, folder);
+
+  if (EDITOR_APPLICATION_DEFAULT != NULL &&
+      (session = editor_application_get_session (EDITOR_APPLICATION_DEFAULT)))
+    _editor_session_mark_dirty (session);
+}
+
+void
+_editor_window_on_folder_file_opened (EditorWindow *self,
+                                      EditorPage   *page)
+{
+  g_return_if_fail (EDITOR_IS_WINDOW (self));
+  g_return_if_fail (!page || EDITOR_IS_PAGE (page));
+
+  if (self->folder_split_view != NULL &&
+      adw_overlay_split_view_get_collapsed (self->folder_split_view))
+    adw_overlay_split_view_set_show_sidebar (self->folder_split_view, FALSE);
+
+  if (page != NULL)
+    editor_page_grab_focus (page);
 }
 

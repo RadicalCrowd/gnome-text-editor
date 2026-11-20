@@ -59,6 +59,7 @@ struct _EditorWindow
   EditorFolderPanel    *folder_panel;
   AdwOverlaySplitView  *folder_split_view;
   GtkToggleButton      *folder_sidebar_button;
+  GtkToggleButton      *properties_button;
   GtkButton            *preview_button;
 
   /* Borrowed References */
@@ -103,6 +104,10 @@ GFile        *_editor_window_get_folder              (EditorWindow      *self);
 gboolean      _editor_window_get_show_folder_sidebar (EditorWindow      *self);
 void          _editor_window_set_show_folder_sidebar (EditorWindow      *self,
                                                       gboolean           show);
+void          _editor_window_rebase_folder           (EditorWindow      *self,
+                                                      GFile             *folder);
+void          _editor_window_on_folder_file_opened   (EditorWindow      *self,
+                                                      EditorPage        *page);
 void          editor_window_actions_open_folder_cb   (GtkWidget         *widget,
                                                       const char        *action_name,
                                                       GVariant          *param);

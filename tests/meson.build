@@ -26,6 +26,20 @@ test_markdown_link = executable('test-markdown-link', [
 
 test('test-markdown-link', test_markdown_link)
 
+test_folder_ops = executable('test-folder-ops', [
+    'test-folder-ops.c',
+  ],
+  include_directories: [
+    include_directories('..'),
+    include_directories('../src'),
+  ],
+  dependencies: [
+    libglib_dep,
+  ],
+)
+
+test('test-folder-ops', test_folder_ops)
+
 if have_markdown
   test_markdown_render = executable('test-markdown-render', [
       'test-markdown-render.c',

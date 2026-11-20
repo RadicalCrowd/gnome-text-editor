@@ -32,5 +32,6 @@ GtkWidget *editor_folder_panel_new        (void);
 GFile     *editor_folder_panel_get_folder (EditorFolderPanel *self);
 void       editor_folder_panel_set_folder (EditorFolderPanel *self,
                                            GFile             *folder);
+void       _editor_folder_panel_grab_focus (EditorFolderPanel *self);
 
 G_END_DECLS

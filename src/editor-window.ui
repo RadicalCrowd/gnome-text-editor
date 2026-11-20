@@ -11,12 +11,14 @@
       <object class="AdwBreakpoint">
         <condition>max-width: 650sp</condition>
         <setter object="multi_layout" property="layout-name">narrow</setter>
+        <setter object="folder_split_view" property="collapsed">true</setter>
       </object>
     </child>
     <child>
       <object class="AdwBreakpoint">
         <condition>max-width: 400sp</condition>
         <setter object="multi_layout" property="layout-name">narrow</setter>
+        <setter object="folder_split_view" property="collapsed">true</setter>
         <setter object="open_button_stack" property="visible-child-name">narrow</setter>
       </object>
     </child>
@@ -38,9 +40,6 @@
     </child>
     <child>
       <object class="AdwMultiLayoutView" id="multi_layout">
-        <child type="folder_sidebar">
-          <object class="EditorFolderPanel" id="folder_panel"/>
-        </child>
         <child type="properties">
           <object class="EditorPropertiesPanel">
             <binding name="page">
@@ -48,58 +47,69 @@
             </binding>
           </object>
         </child>
-        <child type="content">
-          <object class="GtkStack" id="stack">
-            <property name="hexpand">true</property>
-            <child>
-              <object class="GtkStackPage">
-                <property name="name">tabs</property>
-                <property name="child">
-                  <object class="GtkBox">
-                    <property name="orientation">vertical</property>
-                    <child>
-                      <object class="AdwTabView" id="tab_view">
-                        <property name="hexpand">true</property>
-                        <property name="menu-model">tab_menu</property>
-                        <property name="vexpand">true</property>
-                        <signal name="close-page" handler="on_tab_view_close_page_cb" swapped="true"/>
-                        <signal name="setup-menu" handler="on_tab_view_setup_menu_cb" swapped="true"/>
-                        <signal name="create-window" handler="on_tab_view_create_window_cb" swapped="true"/>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="EditorStatusbar" id="statusbar">
-                        <property name="visible">false</property>
-                      </object>
-                    </child>
-                  </object>
-                </property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkStackPage">
-                <property name="name">empty</property>
-                <property name="child">
-                  <object class="AdwStatusPage" id="empty">
-                    <property name="title" translatable="yes">Open a Document</property>
-                    <property name="description" translatable="yes">Create a new document (Ctrl+N), or open an existing one (Ctrl+O)</property>
+        <child type="workspace">
+          <object class="AdwOverlaySplitView" id="folder_split_view">
+            <property name="sidebar-position">start</property>
+            <property name="show-sidebar">false</property>
+            <property name="min-sidebar-width">220</property>
+            <property name="max-sidebar-width">350</property>
+            <property name="sidebar">
+              <object class="EditorFolderPanel" id="folder_panel"/>
+            </property>
+            <property name="content">
+              <object class="GtkStack" id="stack">
+                <property name="hexpand">true</property>
+                <child>
+                  <object class="GtkStackPage">
+                    <property name="name">tabs</property>
                     <property name="child">
-                      <object class="GtkButton">
-                        <style>
-                          <class name="suggested-action"/>
-                          <class name="large-button"/>
-                          <class name="pill"/>
-                        </style>
-                        <property name="action-name">session.new-draft</property>
-                        <property name="halign">center</property>
-                        <property name="use-underline">true</property>
-                        <property name="label" translatable="yes">_New Empty File</property>
+                      <object class="GtkBox">
+                        <property name="orientation">vertical</property>
+                        <child>
+                          <object class="AdwTabView" id="tab_view">
+                            <property name="hexpand">true</property>
+                            <property name="menu-model">tab_menu</property>
+                            <property name="vexpand">true</property>
+                            <signal name="close-page" handler="on_tab_view_close_page_cb" swapped="true"/>
+                            <signal name="setup-menu" handler="on_tab_view_setup_menu_cb" swapped="true"/>
+                            <signal name="create-window" handler="on_tab_view_create_window_cb" swapped="true"/>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="EditorStatusbar" id="statusbar">
+                            <property name="visible">false</property>
+                          </object>
+                        </child>
                       </object>
                     </property>
                   </object>
-                </property>
+                </child>
+                <child>
+                  <object class="GtkStackPage">
+                    <property name="name">empty</property>
+                    <property name="child">
+                      <object class="AdwStatusPage" id="empty">
+                        <property name="title" translatable="yes">Open a Document</property>
+                        <property name="description" translatable="yes">Create a new document (Ctrl+N), or open an existing one (Ctrl+O)</property>
+                        <property name="child">
+                          <object class="GtkButton">
+                            <style>
+                              <class name="suggested-action"/>
+                              <class name="large-button"/>
+                              <class name="pill"/>
+                            </style>
+                            <property name="action-name">session.new-draft</property>
+                            <property name="halign">center</property>
+                            <property name="use-underline">true</property>
+                            <property name="label" translatable="yes">_New Empty File</property>
+                          </object>
+                        </property>
+                      </object>
+                    </property>
+                  </object>
+                </child>
               </object>
-            </child>
+            </property>
           </object>
         </child>
         <child type="header_bar">
@@ -298,31 +308,18 @@
                   </object>
                 </child>
                 <property name="content">
-                  <object class="AdwOverlaySplitView" id="folder_split_view">
-                    <property name="sidebar-position">start</property>
+                  <object class="AdwOverlaySplitView" id="split_view">
+                    <property name="sidebar-position">end</property>
                     <property name="show-sidebar">false</property>
-                    <property name="min-sidebar-width">220</property>
-                    <property name="max-sidebar-width">350</property>
-                    <property name="sidebar">
+                    <property name="min-sidebar-width">350</property>
+                    <property name="content">
                       <object class="AdwLayoutSlot">
-                        <property name="id">folder_sidebar</property>
+                        <property name="id">workspace</property>
                       </object>
                     </property>
-                    <property name="content">
-                      <object class="AdwOverlaySplitView" id="split_view">
-                        <property name="sidebar-position">end</property>
-                        <property name="show-sidebar">false</property>
-                        <property name="min-sidebar-width">350</property>
-                        <property name="content">
-                          <object class="AdwLayoutSlot">
-                            <property name="id">content</property>
-                          </object>
-                        </property>
-                        <property name="sidebar">
-                          <object class="AdwLayoutSlot">
-                            <property name="id">properties</property>
-                          </object>
-                        </property>
+                    <property name="sidebar">
+                      <object class="AdwLayoutSlot">
+                        <property name="id">properties</property>
                       </object>
                     </property>
                   </object>
@@ -339,6 +336,7 @@
                 <property name="open" bind-source="properties_button" bind-property="active" bind-flags="bidirectional|sync-create"/>
                 <property name="content">
                   <object class="EditorFullscreenBox">
+                    <property name="fullscreen" bind-source="fullscreen_box" bind-property="fullscreen" bind-flags="sync-create"/>
                     <child type="top">
                       <object class="AdwLayoutSlot">
                         <property name="id">header_bar</property>
@@ -351,7 +349,7 @@
                     </child>
                     <property name="content">
                       <object class="AdwLayoutSlot">
-                        <property name="id">content</property>
+                        <property name="id">workspace</property>
                       </object>
                     </property>
                   </object>
