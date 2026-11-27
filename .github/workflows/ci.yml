@@ -1,0 +1,166 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - feature/folder-support
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+  build-and-test:
+    name: Build & Test (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: archlinux:base-devel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: markdown-enabled
+            meson_args: '-Dmarkdown_preview=enabled -Deditorconfig=enabled'
+          - name: markdown-disabled
+            meson_args: '-Dmarkdown_preview=disabled -Deditorconfig=enabled'
+    steps:
+      - name: Install Arch Linux build and test dependencies
+        run: |
+          pacman -Sy --needed --noconfirm --disable-download-timeout archlinux-keyring
+          pacman -Syu --noconfirm --needed --disable-download-timeout \
+            git \
+            meson \
+            ninja \
+            glib2-devel \
+            gtk4 \
+            gtksourceview5 \
+            libadwaita \
+            libspelling \
+            editorconfig-core-c \
+            cmark-gfm \
+            webkitgtk-6.0 \
+            yelp-tools \
+            desktop-file-utils \
+            appstream \
+            dconf \
+            hicolor-icon-theme \
+            pango
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git safe directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Configure Meson
+        run: meson setup _build --buildtype=debugoptimized ${{ matrix.meson_args }}
+
+      - name: Compile
+        run: meson compile -C _build
+
+      - name: Run tests
+        run: meson test -C _build --print-errorlogs
+
+      - name: Upload Meson test logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meson-testlog-${{ matrix.name }}
+          path: _build/meson-logs/testlog.txt
+          if-no-files-found: ignore
+
+  packaging-lint:
+    name: Arch PKGBUILD & SRCINFO Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check PKGBUILD shell syntax
+        run: bash -n packaging/arch/PKGBUILD
+
+      - name: Verify .SRCINFO matches PKGBUILD
+        run: |
+          useradd -m builder
+          su -s /bin/bash builder -c "cd '$GITHUB_WORKSPACE/packaging/arch' && makepkg --printsrcinfo > /tmp/generated.SRCINFO"
+          diff -u packaging/arch/.SRCINFO /tmp/generated.SRCINFO
+
+  upstream-watch:
+    name: Upstream GNOME Release Check
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch upstream GNOME refs and evaluate rebase surface
+        run: |
+          if ! git remote get-url upstream >/dev/null 2>&1; then
+            git remote add upstream https://gitlab.gnome.org/GNOME/gnome-text-editor.git
+          fi
+          git fetch upstream --tags
+
+          new_tags=()
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            if ! git merge-base --is-ancestor "$tag" HEAD 2>/dev/null; then
+              new_tags+=("$tag")
+            fi
+          done < <(git tag -l '51.*' '52.*' --sort=-v:refname)
+
+          {
+            echo "## Upstream GNOME Text Editor Watch"
+            echo ""
+            for branch in upstream/gnome-51 upstream/main; do
+              if git rev-parse --verify "$branch" >/dev/null 2>&1; then
+                if ! base="$(git merge-base HEAD "$branch" 2>/dev/null)"; then
+                  echo "- **${branch}**: no common ancestor with HEAD"
+                  continue
+                fi
+                ahead="$(git rev-list --count "${base}..${branch}")"
+                echo "- **${branch}**: ${ahead} commit(s) ahead of fork merge-base (\`${base:0:7}\`)"
+                rc=0
+                git merge-tree --write-tree HEAD "$branch" >/dev/null 2>&1 || rc=$?
+                if [ "$rc" -eq 0 ]; then
+                  echo "  - Dry-run \`git merge-tree\`: clean (no merge conflicts)"
+                elif [ "$rc" -eq 1 ]; then
+                  echo "  - Dry-run \`git merge-tree\`: conflicts detected"
+                else
+                  echo "  - Dry-run \`git merge-tree\`: error (exit code ${rc})"
+                fi
+              fi
+            done
+
+            echo ""
+            if [ "${#new_tags[@]}" -gt 0 ]; then
+              echo "### New Upstream Tags Found"
+              for tag in "${new_tags[@]}"; do
+                echo "- \`${tag}\`"
+              done
+            else
+              echo "No new 51.x or 52.x upstream tags ahead of HEAD."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "${#new_tags[@]}" -gt 0 ]; then
+            echo "::notice::New GNOME upstream tag(s) available for rebase evaluation: ${new_tags[*]}"
+          fi

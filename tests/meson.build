@@ -1,3 +1,5 @@
+unit_test_c_args = ['-UG_DISABLE_ASSERT']
+
 test_view_mode = executable('test-view-mode', [
     'test-view-mode.c',
   ],
@@ -5,6 +7,7 @@ test_view_mode = executable('test-view-mode', [
     include_directories('..'),
     include_directories('../src'),
   ],
+  c_args: unit_test_c_args,
   dependencies: [
     libglib_dep,
   ],
@@ -19,6 +22,7 @@ test_markdown_link = executable('test-markdown-link', [
     include_directories('..'),
     include_directories('../src'),
   ],
+  c_args: unit_test_c_args,
   dependencies: [
     libglib_dep,
   ],
@@ -33,6 +37,7 @@ test_folder_ops = executable('test-folder-ops', [
     include_directories('..'),
     include_directories('../src'),
   ],
+  c_args: unit_test_c_args,
   dependencies: [
     libglib_dep,
   ],
@@ -49,6 +54,7 @@ if have_markdown
       include_directories('..'),
       include_directories('../src'),
     ],
+    c_args: unit_test_c_args,
     dependencies: [
       libglib_dep,
       cmark_dep,

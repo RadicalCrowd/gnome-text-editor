@@ -1,0 +1,32 @@
+pkgbase = gnome-text-editor-extended-git
+	pkgdesc = GNOME Text Editor fork with native directory workspaces and dual-mode Markdown preview
+	pkgver = 51.0.folder.1.r4.gcb61f57
+	pkgrel = 1
+	url = https://github.com/RadicalCrowd/gnome-text-editor
+	arch = x86_64
+	license = GPL-3.0-or-later
+	checkdepends = appstream
+	makedepends = desktop-file-utils
+	makedepends = git
+	makedepends = glib2-devel
+	makedepends = meson
+	makedepends = yelp-tools
+	depends = cmark-gfm
+	depends = dconf
+	depends = editorconfig-core-c
+	depends = glib2
+	depends = glibc
+	depends = gtk4
+	depends = gtksourceview5
+	depends = hicolor-icon-theme
+	depends = libadwaita
+	depends = libgcc
+	depends = libspelling
+	depends = pango
+	depends = webkitgtk-6.0
+	provides = gnome-text-editor
+	conflicts = gnome-text-editor
+	source = gnome-text-editor-extended-git::git+https://github.com/RadicalCrowd/gnome-text-editor.git#branch=main
+	sha256sums = SKIP
+
+pkgname = gnome-text-editor-extended-git
