@@ -17,7 +17,10 @@
         "--filesystem=host"
     ],
     "cleanup" : [
+        "/bin/cmark-gfm",
         "/include",
+        "/lib/cmake",
+        "/lib/cmake-gfm-extensions",
         "/lib/girepository-1.0",
         "/lib/pkgconfig",
         "/man",
@@ -33,7 +36,7 @@
     "modules" : [
         {
             "name" : "libeditorconfig",
-            "buildsystem" : "cmake",
+            "buildsystem" : "cmake-ninja",
             "config-opts" : [
                 "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
                 "-DCMAKE_INSTALL_LIBDIR:PATH=/app/lib",
@@ -44,25 +47,8 @@
                 {
                     "type" : "git",
                     "url" : "https://github.com/editorconfig/editorconfig-core-c.git",
-                    "tag" : "v0.12.5"
-                }
-            ]
-        },
-        {
-            "name" : "gtksourceview",
-            "buildsystem" : "meson",
-            "config-opts" : [
-                "-Ddocumentation=false",
-                "-Dvapi=false",
-                "-Dintrospection=disabled",
-                "-Dinstall-tests=false",
-                "-Dbuild-testsuite=false"
-            ],
-            "sources" : [
-                {
-                    "type" : "git",
-                    "url" : "https://gitlab.gnome.org/GNOME/gtksourceview.git",
-                    "branch" : "master"
+                    "tag" : "v0.12.11",
+                    "commit" : "0ba157eff167c1b2d1bc0c3e13975b7a73fb9d25"
                 }
             ]
         },
@@ -70,7 +56,7 @@
             "name" : "libspelling",
             "builddir" : true,
             "buildsystem" : "meson",
-            "config-opts" : [ "-Ddocs=false", "-Dvapi=false" ],
+            "config-opts" : [ "-Ddocs=false", "-Dvapi=false", "-Dintrospection=disabled" ],
             "sources" : [
                 {
                     "type" : "git",
@@ -80,15 +66,41 @@
             ]
         },
         {
+            "name" : "cmark-gfm",
+            "buildsystem" : "cmake-ninja",
+            "builddir" : true,
+            "config-opts" : [
+                "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+                "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+                "-DCMAKE_INSTALL_LIBDIR=lib",
+                "-DCMARK_TESTS=OFF",
+                "-DCMARK_STATIC=OFF",
+                "-DCMARK_SHARED=ON"
+            ],
+            "sources" : [
+                {
+                    "type" : "git",
+                    "url" : "https://github.com/github/cmark-gfm.git",
+                    "tag" : "0.29.0.gfm.13",
+                    "commit" : "587a12bb54d95ac37241377e6ddc93ea0e45439b"
+                }
+            ]
+        },
+        {
             "name" : "gnome-text-editor",
             "builddir" : true,
             "buildsystem" : "meson",
-            "config-opts" : [ "-Ddevelopment=true" ],
+            "config-opts" : [
+                "-Ddevelopment=true",
+                "-Dmarkdown_preview=enabled",
+                "-Deditorconfig=enabled",
+                "-Dbugreport_url=https://github.com/RadicalCrowd/gnome-text-editor/issues"
+            ],
             "sources" : [
                 {
                     "disable-shallow-clone" : true,
                     "type" : "git",
-                    "url" : "https://gitlab.gnome.org/GNOME/gnome-text-editor.git",
+                    "url" : "https://github.com/RadicalCrowd/gnome-text-editor.git",
                     "branch" : "main"
                 }
             ]
