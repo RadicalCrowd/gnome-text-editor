@@ -98,8 +98,10 @@ jobs:
       - name: Verify .SRCINFO matches PKGBUILD
         run: |
           useradd -m builder
-          su -s /bin/bash builder -c "cd '$GITHUB_WORKSPACE/packaging/arch' && makepkg --printsrcinfo > /tmp/generated.SRCINFO"
-          diff -u packaging/arch/.SRCINFO /tmp/generated.SRCINFO
+          install -d -o builder -g builder /tmp/pkgcheck
+          install -m 644 -o builder -g builder packaging/arch/PKGBUILD /tmp/pkgcheck/PKGBUILD
+          su -s /bin/bash builder -c "cd /tmp/pkgcheck && makepkg --printsrcinfo > /tmp/pkgcheck/.SRCINFO"
+          diff -u packaging/arch/.SRCINFO /tmp/pkgcheck/.SRCINFO
 
   upstream-watch:
     name: Upstream GNOME Release Check
