@@ -53,6 +53,17 @@
   </supports>
 
   <releases>
+    <release version="51.0-folder.2" date="2026-11-28" type="stable">
+      <description>
+        <p>Major update introducing dual-mode Markdown preview, responsive narrow-viewport folder browsing, file management, and packaging automation:</p>
+        <ul>
+          <li>Dual-mode Markdown hybrid viewer using cmark-gfm and lazy ephemeral WebKitGTK 6.0 with adaptive Libadwaita theming and default preview preference</li>
+          <li>Instant Ctrl+E and headerbar toggle, double-click to edit, deterministic heading anchors, external browser link routing, and relative Markdown tab opening</li>
+          <li>Responsive narrow-viewport folder drawer at 650sp and 400sp breakpoints with right-click/keyboard context menu (New File, New Folder, Rename, Trash) and cross-window session sync</li>
+          <li>Arch Linux PKGBUILD and .SRCINFO, GitHub Actions CI matrix, and GNOME 51 Flatpak manifests</li>
+        </ul>
+      </description>
+    </release>
     <release version="51.0-folder.1" date="2026-10-25" type="stable">
       <description>
         <p>First official release of GNOME Text Editor Extended, featuring native workspace directory browsing:</p>

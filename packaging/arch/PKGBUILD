@@ -1,7 +1,7 @@
 # Maintainer: RadicalCrowd <https://github.com/RadicalCrowd/gnome-text-editor>
 
 pkgname=gnome-text-editor-extended-git
-pkgver=51.0.folder.1.r4.gcb61f57
+pkgver=51.0.folder.2
 pkgrel=1
 pkgdesc="GNOME Text Editor fork with native directory workspaces and dual-mode Markdown preview"
 arch=('x86_64')
@@ -40,7 +40,7 @@ sha256sums=('SKIP')
 pkgver() {
   cd "${pkgname}"
   local desc
-  if desc="$(git describe --long --tags --abbrev=7 --match 'v*-folder*' 2>/dev/null)"; then
+  if desc="$(git describe --long --tags --abbrev=7 --match 'v*' 2>/dev/null)"; then
     printf '%s\n' "${desc}" | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
   elif desc="$(git describe --long --tags --abbrev=7 2>/dev/null)"; then
     printf '%s\n' "${desc}" | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
