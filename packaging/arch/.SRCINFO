@@ -1,6 +1,6 @@
 pkgbase = gnome-text-editor-extended-git
 	pkgdesc = GNOME Text Editor fork with native directory workspaces and dual-mode Markdown preview
-	pkgver = 51.0.folder.2
+	pkgver = 51.0.folder.3
 	pkgrel = 1
 	url = https://github.com/RadicalCrowd/gnome-text-editor
 	arch = x86_64

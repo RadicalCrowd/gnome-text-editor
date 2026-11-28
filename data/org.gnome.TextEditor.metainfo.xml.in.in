@@ -14,10 +14,10 @@
     <p>GNOME Text Editor Extended is a fork of GNOME Text Editor adding native directory workspaces, recursive asynchronous folder tree navigation, and Markdown dual-mode preview editing.</p>
 	</description>
 
-  <url type="homepage">https://apps.gnome.org/TextEditor/</url>
-  <url type="bugtracker">https://gitlab.gnome.org/GNOME/gnome-text-editor/issues</url>
+  <url type="homepage">https://github.com/RadicalCrowd/gnome-text-editor</url>
+  <url type="bugtracker">https://github.com/RadicalCrowd/gnome-text-editor/issues</url>
   <url type="donation">https://www.gnome.org/donate/</url>
-  <url type="vcs-browser">https://gitlab.gnome.org/GNOME/gnome-text-editor</url>
+  <url type="vcs-browser">https://github.com/RadicalCrowd/gnome-text-editor</url>
   <url type="contribute">https://welcome.gnome.org/app/TextEditor/</url>
   <url type="translate">https://l10n.gnome.org/module/gnome-text-editor/</url>
 
@@ -53,6 +53,16 @@
   </supports>
 
   <releases>
+    <release version="51.0-folder.3" date="2026-11-28" type="stable">
+      <description>
+        <p>Dark-mode Markdown preview cascade fix, fork metadata updates, and complete install documentation:</p>
+        <ul>
+          <li>Apply dynamic Libadwaita CSS palette tokens after static preview defaults and check standard borders token for dark mode</li>
+          <li>Point default website, bugtracker, and AppStream URLs to the RadicalCrowd GitHub fork</li>
+          <li>Document Arch Linux PKGBUILD, Meson source build, and GNOME 51 Flatpak installation in README.md</li>
+        </ul>
+      </description>
+    </release>
     <release version="51.0-folder.2" date="2026-11-28" type="stable">
       <description>
         <p>Major update introducing dual-mode Markdown preview, responsive narrow-viewport folder browsing, file management, and packaging automation:</p>

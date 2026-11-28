@@ -1,3 +1,22 @@
+# Text Editor Extended 51.0-folder.3
+
+* Fix Markdown preview CSS variable cascade order and dark-mode border token lookup
+* Point default website, bugtracker, and AppStream metadata URLs to RadicalCrowd/gnome-text-editor
+* Update README.md, NEWS, and CONTRIBUTING.md with full feature and installation documentation
+
+# Text Editor Extended 51.0-folder.2
+
+* Add dual-mode Markdown hybrid preview (cmark-gfm + lazy ephemeral WebKitGTK 6.0)
+* Add Ctrl+E / headerbar mode toggle, Preferences switch, double-click to edit, GFM heading anchors, and link routing
+* Add responsive narrow-viewport folder drawer (<= 650sp / <= 400sp) and sidebar context menu (New File, New Folder, Rename, Trash)
+* Add Arch Linux PKGBUILD/.SRCINFO, GitHub Actions CI workflow, and GNOME 51 Flatpak manifests
+
+# Text Editor Extended 51.0-folder.1
+
+* Add native AdwOverlaySplitView folder workspace panel with recursive GtkTreeListModel browsing and search filtering
+* Persist active folder path and sidebar visibility in session.gvariant
+* Harden Strata XDG portal file chooser dialogs and spawn isolated windows when opening folders
+
 # Text Editor 51.0
 
 * Fix tooltip for subtitle when using document portal
