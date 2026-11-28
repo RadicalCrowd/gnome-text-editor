@@ -41,7 +41,16 @@ A dedicated fork of GNOME Text Editor (`51.0`) adding native directory workspace
 
 ## Installation
 
-### Option 1: Arch Linux (`PKGBUILD` / `makepkg`)
+### Option 1: AppImage (Prebuilt Portable Binary)
+
+Download the latest `.AppImage` from [GitHub Releases](https://github.com/RadicalCrowd/gnome-text-editor/releases/latest), make it executable, and run:
+
+```bash
+chmod +x GNOME-Text-Editor-Extended-*-x86_64.AppImage
+./GNOME-Text-Editor-Extended-*-x86_64.AppImage
+```
+
+### Option 2: Arch Linux (`PKGBUILD` / `makepkg`)
 
 `gnome-text-editor-extended-git` declares `provides=('gnome-text-editor')` and `conflicts=('gnome-text-editor')`, cleanly replacing the stock `gnome-text-editor` package via `pacman`.
 
@@ -59,7 +68,7 @@ curl -fsSLO https://raw.githubusercontent.com/RadicalCrowd/gnome-text-editor/mai
 makepkg -si
 ```
 
-### Option 2: Build from Source (Meson & Ninja)
+### Option 3: Build from Source (Meson & Ninja)
 
 #### Dependencies
 - **Required:** `meson >= 0.60.0`, `ninja`, `glib-2.0 / gio-2.0 >= 2.80`, `gtk4 >= 4.19.4`, `gtksourceview-5 >= 5.15.0`, `libadwaita-1 >= 1.8.rc`, `libspelling-1 >= 0.4.0`, `editorconfig-core-c`, `yelp-tools`, `glib2` development tools (`glib-mkenums`, `glib-compile-resources`, `glib-compile-schemas`)
@@ -95,7 +104,7 @@ meson test -C build --print-errorlogs
 sudo ninja -C build install
 ```
 
-### Option 3: Flatpak
+### Option 4: Flatpak
 
 Two manifests are maintained in the repository:
 - [`packaging/flatpak/org.gnome.TextEditor.json`](packaging/flatpak/org.gnome.TextEditor.json) — stable GNOME `51` runtime (`org.gnome.Platform//51`) with pinned `libeditorconfig`, `libspelling`, and `cmark-gfm`.
