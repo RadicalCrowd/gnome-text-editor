@@ -222,6 +222,7 @@ static void
 editor_markdown_view_render (EditorMarkdownView *self)
 {
   GtkStyleContext *style_context;
+  gboolean dark;
   GdkRGBA fg_color, bg_color, accent_color, card_bg_color, border_color;
   g_autofree char *fg_str = NULL;
   g_autofree char *bg_str = NULL;
@@ -242,18 +243,20 @@ editor_markdown_view_render (EditorMarkdownView *self)
     return;
 
   style_context = gtk_widget_get_style_context (GTK_WIDGET (self));
+  dark = adw_style_manager_get_dark (adw_style_manager_get_default ());
 
 G_GNUC_BEGIN_IGNORE_DEPRECATIONS
   if (!gtk_style_context_lookup_color (style_context, "window_fg_color", &fg_color))
-    gdk_rgba_parse (&fg_color, "#2e3436");
+    gdk_rgba_parse (&fg_color, dark ? "#ffffff" : "#2e3436");
   if (!gtk_style_context_lookup_color (style_context, "window_bg_color", &bg_color))
-    gdk_rgba_parse (&bg_color, "#ffffff");
+    gdk_rgba_parse (&bg_color, dark ? "#242424" : "#ffffff");
   if (!gtk_style_context_lookup_color (style_context, "accent_bg_color", &accent_color))
     gdk_rgba_parse (&accent_color, "#3584e4");
   if (!gtk_style_context_lookup_color (style_context, "card_bg_color", &card_bg_color))
-    gdk_rgba_parse (&card_bg_color, "#f6f8fa");
-  if (!gtk_style_context_lookup_color (style_context, "border_color", &border_color))
-    gdk_rgba_parse (&border_color, "rgba(0, 0, 0, 0.15)");
+    gdk_rgba_parse (&card_bg_color, dark ? "#303030" : "#f6f8fa");
+  if (!gtk_style_context_lookup_color (style_context, "borders", &border_color) &&
+      !gtk_style_context_lookup_color (style_context, "border_color", &border_color))
+    gdk_rgba_parse (&border_color, dark ? "rgba(255, 255, 255, 0.15)" : "rgba(0, 0, 0, 0.15)");
 G_GNUC_END_IGNORE_DEPRECATIONS
 
   fg_str = gdk_rgba_to_string (&fg_color);
@@ -282,7 +285,7 @@ G_GNUC_END_IGNORE_DEPRECATIONS
   if (html_bytes != NULL)
     template_html = g_bytes_get_data (html_bytes, NULL);
   else
-    template_html = "<!DOCTYPE html><html><head><style>%CSS_VARS%\n%CSS_STATIC%</style></head><body>%BODY%</body></html>";
+    template_html = "<!DOCTYPE html><html><head><style>%CSS_STATIC%\n%CSS_VARS%</style></head><body>%BODY%</body></html>";
 
   body = editor_markdown_render_html (self->markdown, -1);
 
