@@ -24,7 +24,7 @@ meson setup "$BUILD_DIR" "$ROOT_DIR" \
   --buildtype=release \
   -Dmarkdown_preview=enabled \
   -Deditorconfig=enabled \
-  -Dbugreport_url="https://github.com/RadicalCrowd/gnome-text-editor/issues"
+  -Dbugreport_url="https://github.com/RadicalCrowd/gnome-text-editor-extended/issues"
 
 meson compile -C "$BUILD_DIR"
 DESTDIR="$APPDIR" meson install -C "$BUILD_DIR" --no-rebuild

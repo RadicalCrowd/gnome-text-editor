@@ -14,10 +14,10 @@
     <p>GNOME Text Editor Extended is a fork of GNOME Text Editor adding native directory workspaces, recursive asynchronous folder tree navigation, and Markdown dual-mode preview editing.</p>
 	</description>
 
-  <url type="homepage">https://github.com/RadicalCrowd/gnome-text-editor</url>
-  <url type="bugtracker">https://github.com/RadicalCrowd/gnome-text-editor/issues</url>
+  <url type="homepage">https://github.com/RadicalCrowd/gnome-text-editor-extended</url>
+  <url type="bugtracker">https://github.com/RadicalCrowd/gnome-text-editor-extended/issues</url>
   <url type="donation">https://www.gnome.org/donate/</url>
-  <url type="vcs-browser">https://github.com/RadicalCrowd/gnome-text-editor</url>
+  <url type="vcs-browser">https://github.com/RadicalCrowd/gnome-text-editor-extended</url>
   <url type="contribute">https://welcome.gnome.org/app/TextEditor/</url>
   <url type="translate">https://l10n.gnome.org/module/gnome-text-editor/</url>
 

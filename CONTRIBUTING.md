@@ -2,7 +2,7 @@
 
 We welcome contributions of all types!
 
-> **Fork Notice:** This repository (`RadicalCrowd/gnome-text-editor`) is the **GNOME Text Editor Extended** fork. Report fork bugs or open pull requests at [GitHub Issues](https://github.com/RadicalCrowd/gnome-text-editor/issues) rather than upstream GNOME GitLab. All C changes must compile with 0 warnings under `ninja -C build` and pass `meson test -C build --print-errorlogs`.
+> **Fork Notice:** This repository (`RadicalCrowd/gnome-text-editor-extended`) is the **GNOME Text Editor Extended** fork. Report fork bugs or open pull requests at [GitHub Issues](https://github.com/RadicalCrowd/gnome-text-editor-extended/issues) rather than upstream GNOME GitLab. All C changes must compile with 0 warnings under `ninja -C build` and pass `meson test -C build --print-errorlogs`.
 
 ## Code of Conduct
 

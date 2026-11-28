@@ -43,7 +43,7 @@ A dedicated fork of GNOME Text Editor (`51.0`) adding native directory workspace
 
 ### Option 1: AppImage (Prebuilt Portable Binary)
 
-Download the latest `.AppImage` from [GitHub Releases](https://github.com/RadicalCrowd/gnome-text-editor/releases/latest), make it executable, and run:
+Download the latest `.AppImage` from [GitHub Releases](https://github.com/RadicalCrowd/gnome-text-editor-extended/releases/latest), make it executable, and run:
 
 ```bash
 chmod +x GNOME-Text-Editor-Extended-*-x86_64.AppImage
@@ -55,8 +55,8 @@ chmod +x GNOME-Text-Editor-Extended-*-x86_64.AppImage
 `gnome-text-editor-extended-git` declares `provides=('gnome-text-editor')` and `conflicts=('gnome-text-editor')`, cleanly replacing the stock `gnome-text-editor` package via `pacman`.
 
 ```bash
-git clone https://github.com/RadicalCrowd/gnome-text-editor.git
-cd gnome-text-editor/packaging/arch
+git clone https://github.com/RadicalCrowd/gnome-text-editor-extended.git
+cd gnome-text-editor-extended/packaging/arch
 makepkg -si
 ```
 
@@ -64,7 +64,7 @@ Or download only the [`PKGBUILD`](packaging/arch/PKGBUILD) into a clean director
 
 ```bash
 mkdir -p gnome-text-editor-extended-git && cd gnome-text-editor-extended-git
-curl -fsSLO https://raw.githubusercontent.com/RadicalCrowd/gnome-text-editor/main/packaging/arch/PKGBUILD
+curl -fsSLO https://raw.githubusercontent.com/RadicalCrowd/gnome-text-editor-extended/main/packaging/arch/PKGBUILD
 makepkg -si
 ```
 
@@ -87,8 +87,8 @@ sudo pacman -S --needed \
 Clone, build, test, and install:
 
 ```bash
-git clone https://github.com/RadicalCrowd/gnome-text-editor.git
-cd gnome-text-editor
+git clone https://github.com/RadicalCrowd/gnome-text-editor-extended.git
+cd gnome-text-editor-extended
 meson setup build --prefix=/usr --buildtype=release
 ninja -C build
 meson test -C build --print-errorlogs
@@ -113,8 +113,8 @@ Two manifests are maintained in the repository:
 Build and install locally with `flatpak-builder` (`org.gnome.Sdk//51` required):
 
 ```bash
-git clone https://github.com/RadicalCrowd/gnome-text-editor.git
-cd gnome-text-editor
+git clone https://github.com/RadicalCrowd/gnome-text-editor-extended.git
+cd gnome-text-editor-extended
 flatpak-builder --user --install --force-clean build-flatpak packaging/flatpak/org.gnome.TextEditor.json
 flatpak run org.gnome.TextEditor
 ```
@@ -125,6 +125,6 @@ Both manifests omit `--share=network` and `--socket=pulseaudio` so Markdown prev
 
 ## Contributing & Issue Reporting
 
-- Report fork-specific bugs, packaging issues, or feature discussions on [GitHub Issues](https://github.com/RadicalCrowd/gnome-text-editor/issues).
+- Report fork-specific bugs, packaging issues, or feature discussions on [GitHub Issues](https://github.com/RadicalCrowd/gnome-text-editor-extended/issues).
 - See [CONTRIBUTING.md](CONTRIBUTING.md) for GNOME C coding style and build/test requirements.
 - Licensed under **GPL-3.0-or-later** (see [COPYING](COPYING)). Based on upstream [GNOME Text Editor](https://gitlab.gnome.org/GNOME/gnome-text-editor).

@@ -2,4 +2,4 @@ option('development', type: 'boolean', value: false, description: 'If this is a 
 option('editorconfig', type: 'feature', value: 'enabled', description: 'Use editorconfig for file settings')
 option('markdown_preview', type: 'feature', value: 'auto', description: 'Enable Markdown preview support using cmark-gfm and webkitgtk')
 option('markdown_demo', type: 'boolean', value: false, description: 'Build markdown view standalone demo')
-option('bugreport_url', type: 'string', value: 'https://github.com/RadicalCrowd/gnome-text-editor/issues', description: 'URL to report issues. Distributions packaging Text Editor are encouraged to set this to their bugtracker.')
+option('bugreport_url', type: 'string', value: 'https://github.com/RadicalCrowd/gnome-text-editor-extended/issues', description: 'URL to report issues. Distributions packaging Text Editor are encouraged to set this to their bugtracker.')

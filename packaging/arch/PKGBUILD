@@ -1,11 +1,11 @@
-# Maintainer: RadicalCrowd <https://github.com/RadicalCrowd/gnome-text-editor>
+# Maintainer: RadicalCrowd <https://github.com/RadicalCrowd/gnome-text-editor-extended>
 
 pkgname=gnome-text-editor-extended-git
 pkgver=51.0.folder.3
 pkgrel=1
 pkgdesc="GNOME Text Editor fork with native directory workspaces and dual-mode Markdown preview"
 arch=('x86_64')
-url="https://github.com/RadicalCrowd/gnome-text-editor"
+url="https://github.com/RadicalCrowd/gnome-text-editor-extended"
 license=('GPL-3.0-or-later')
 depends=(
   'cmark-gfm'
@@ -34,7 +34,7 @@ checkdepends=(
 )
 provides=('gnome-text-editor')
 conflicts=('gnome-text-editor')
-source=("${pkgname}::git+https://github.com/RadicalCrowd/gnome-text-editor.git#branch=main")
+source=("${pkgname}::git+https://github.com/RadicalCrowd/gnome-text-editor-extended.git#branch=main")
 sha256sums=('SKIP')
 
 pkgver() {
@@ -53,7 +53,7 @@ build() {
   local meson_options=(
     -D markdown_preview=enabled
     -D editorconfig=enabled
-    -D bugreport_url="https://github.com/RadicalCrowd/gnome-text-editor/issues"
+    -D bugreport_url="https://github.com/RadicalCrowd/gnome-text-editor-extended/issues"
   )
 
   arch-meson "${pkgname}" build "${meson_options[@]}"

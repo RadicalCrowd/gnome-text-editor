@@ -2,7 +2,7 @@ pkgbase = gnome-text-editor-extended-git
 	pkgdesc = GNOME Text Editor fork with native directory workspaces and dual-mode Markdown preview
 	pkgver = 51.0.folder.3
 	pkgrel = 1
-	url = https://github.com/RadicalCrowd/gnome-text-editor
+	url = https://github.com/RadicalCrowd/gnome-text-editor-extended
 	arch = x86_64
 	license = GPL-3.0-or-later
 	checkdepends = appstream
@@ -26,7 +26,7 @@ pkgbase = gnome-text-editor-extended-git
 	depends = webkitgtk-6.0
 	provides = gnome-text-editor
 	conflicts = gnome-text-editor
-	source = gnome-text-editor-extended-git::git+https://github.com/RadicalCrowd/gnome-text-editor.git#branch=main
+	source = gnome-text-editor-extended-git::git+https://github.com/RadicalCrowd/gnome-text-editor-extended.git#branch=main
 	sha256sums = SKIP
 
 pkgname = gnome-text-editor-extended-git
